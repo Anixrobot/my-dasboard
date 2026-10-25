@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Questfolio — Arcane Guildwood OS (Pixel Medieval Dashboard)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pixel & Monospace Retro -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wood-darkest: #160c06;
+      --wood-base: #1c110b;
+      --wood-panel: #251913;
+      --wood-trim: #38261c;
+      --wood-highlight: #45362f;
+      --arcane-gold: #f4b843;
+      --arcane-gold-dark: #e5a024;
+      --ivy-main: #52b74c;
+      --ivy-bright: #7be070;
+      --ivy-dark: #276e27;
+      --parchment: #e8dcc4;
+      --parchment-ink: #3a2a1d;
+    }
+
+    * {
+      box-sizing: border-box;
+      image-rendering: pixelated;
+    }
+
+    body {
+      background-color: var(--wood-darkest);
+      color: #f3e5ab;
+      font-family: 'Space Mono', monospace;
+      background-image: 
+        radial-gradient(#2c1b12 1px, transparent 1px),
+        linear-gradient(to bottom, #160c06, #1c110b);
+      background-size: 16px 16px, 100% 100%;
+    }
+
+    .font-pixel-title {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .font-pixel-lg {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Minecraft / Pixel Medieval Blocky Wood Frame */
+    .mc-wood-panel {
+      background-color: var(--wood-panel);
+      border: 3px solid #0d0704;
+      box-shadow: 
+        inset 3px 3px 0px #4d3528,
+        inset -3px -3px 0px #140b07,
+        0px 4px 0px #090402;
+      position: relative;
+    }
+
+    .mc-wood-card {
+      background-color: var(--wood-base);
+      border: 2px solid #0d0704;
+      box-shadow: 
+        inset 2px 2px 0px #38261c,
+        inset -2px -2px 0px #120905;
+      position: relative;
+    }
+
+    .mc-wood-inset {
+      background-color: #140b06;
+      border: 2px solid #090402;
+      box-shadow: 
+        inset 2px 2px 0px #0b0503,
+        inset -2px -2px 0px #2d1e16;
+    }
+
+    /* Pixel Gold & Nature Buttons */
+    .mc-btn-gold {
+      background-color: var(--arcane-gold);
+      color: #1c110b;
+      border: 2px solid #0d0704;
+      box-shadow: 
+        inset 2px 2px 0px #ffe08a,
+        inset -2px -2px 0px #b87b14;
+      font-weight: 700;
+      transition: transform 0.05s;
+    }
+    .mc-btn-gold:hover {
+      background-color: #ffc95c;
+    }
+    .mc-btn-gold:active {
+      transform: translateY(2px);
+      box-shadow: inset 2px 2px 0px #b87b14;
+    }
+
+    .mc-btn-green {
+      background-color: var(--ivy-main);
+      color: #0d1f0d;
+      border: 2px solid #0d0704;
+      box-shadow: 
+        inset 2px 2px 0px #8cf085,
+        inset -2px -2px 0px #276e27;
+      font-weight: 700;
+    }
+    .mc-btn-green:hover {
+      background-color: var(--ivy-bright);
+    }
+
+    .mc-btn-wood {
+      background-color: var(--wood-trim);
+      color: #e8dcc4;
+      border: 2px solid #0d0704;
+      box-shadow: 
+        inset 2px 2px 0px #5c4132,
+        inset -2px -2px 0px #1f130d;
+    }
+    .mc-btn-wood:hover, .mc-btn-wood.active-nav {
+      background-color: #4a3326;
+      border-color: var(--arcane-gold);
+      color: var(--arcane-gold);
+    }
+
+    /* Overgrown Pixel Vines Decoration */
+    .vine-corner-tl::before {
+      content: "🌿🌸🌿";
+      position: absolute;
+      top: -10px;
+      left: 8px;
+      font-size: 13px;
+      letter-spacing: -2px;
+      z-index: 10;
+      filter: drop-shadow(2px 2px 0px #0d0704);
+    }
+
+    .vine-corner-tr::after {
+      content: "🌿🌼🌱";
+      position: absolute;
+      top: -10px;
+      right: 8px;
+      font-size: 13px;
+      letter-spacing: -2px;
+      z-index: 10;
+      filter: drop-shadow(2px 2px 0px #0d0704);
+    }
+
+    /* Golden Push-Pin on Sticky Notes */
+    .gold-pin {
+      width: 12px;
+      height: 12px;
+      background: #f4b843;
+      border: 2px solid #1c110b;
+      box-shadow: inset 2px 2px 0 #fff3b0, 2px 2px 0 rgba(0,0,0,0.45);
+      margin: 0 auto 4px auto;
+    }
+
+    /* Segmented Pixel Progress Bar */
+    .pixel-bar-bg {
+      background: #100804;
+      border: 2px solid #38261c;
+      height: 14px;
+      padding: 1px;
+      position: relative;
+    }
+    .pixel-bar-fill {
+      height: 100%;
+      background-image: linear-gradient(
+        90deg,
+        rgba(255,255,255,0.18) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255,255,255,0.18) 50%,
+        rgba(255,255,255,0.18) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 12px 12px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #140b06;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #45362f;
+      border: 1px solid #0d0704;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row select-none">
+
+  <!-- ==================== LEFT PERSISTENT SIDEBAR ==================== -->
+  <aside class="w-full lg:w-64 mc-wood-panel flex flex-col justify-between p-4 shrink-0 z-20">
+    <div>
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 pb-4 border-b-2 border-[#38261c]">
+        <div class="w-10 h-10 bg-[#f4b843] border-2 border-black flex items-center justify-center text-xl shadow-inner">
+          ⚔️
+        </div>
+        <div>
+          <h1 class="font-pixel-title text-sm text-[#f4b843] tracking-wider">QUESTFOLIO</h1>
+          <p class="text-[10px] text-[#7be070]">GUILDWOOD OS v1.0 [MC]</p>
+        </div>
+      </div>
+
+      <!-- Archmage Profile Card -->
+      <div class="mc-wood-card p-3 mt-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-[#38261c] border-2 border-[#f4b843] flex items-center justify-center text-2xl">
+            🧙‍♂️
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#f4b843] truncate">KAEL FIREWEAVER</span>
+            </div>
+            <p class="text-[10px] text-[#a89686]">LVL 42 ARCHMAGE</p>
+            <!-- Minecraft XP Bar -->
+            <div class="mt-1.5">
+              <div class="flex justify-between text-[9px] text-[#7be070] mb-0.5">
+                <span>EXP LEVEL 42</span>
+                <span>8,420 / 10K</span>
+              </div>
+              <div class="pixel-bar-bg">
+                <div class="pixel-bar-fill bg-[#52b74c]" style="width: 84%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Navigation (3 Requested Pages) -->
+      <div class="mt-6">
+        <p class="text-[10px] uppercase tracking-widest text-[#a89686] mb-2 px-1">Main Guild Realms</p>
+        <nav class="space-y-2">
+          <button onclick="switchPage('study')" id="nav-study" class="w-full mc-btn-wood active-nav px-3 py-2.5 text-left flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2.5">
+              <span>📚</span>
+              <span>Study Dungeon</span>
+            </span>
+            <span class="text-[10px] bg-[#276e27] text-[#7be070] px-1.5 py-0.5 border border-black">3 QUEST</span>
+          </button>
+
+          <button onclick="switchPage('olahraga')" id="nav-olahraga" class="w-full mc-btn-wood px-3 py-2.5 text-left flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2.5">
+              <span>⚔️</span>
+              <span>Olahraga & Arena</span>
+            </span>
+            <span class="text-[10px] bg-[#7c2d12] text-[#fdba74] px-1.5 py-0.5 border border-black">BUFF ON</span>
+          </button>
+
+          <button onclick="switchPage('wallet')" id="nav-wallet" class="w-full mc-btn-wood px-3 py-2.5 text-left flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2.5">
+              <span>🪙</span>
+              <span>Economy Wallet</span>
+            </span>
+            <span class="text-[10px] bg-[#f4b843] text-black font-bold px-1.5 py-0.5 border border-black">+42.5%</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Minecraft Inventory Quick Buffs -->
+      <div class="mt-6 mc-wood-inset p-3">
+        <p class="text-[10px] text-[#f4b843] font-bold mb-2">🧪 ACTIVE GUILD BUFFS</p>
+        <div class="space-y-1.5 text-[11px]">
+          <div class="flex justify-between items-center">
+            <span class="text-[#7be070]">⚡ Focus Conduit II</span>
+            <span class="text-[10px] text-[#a89686]">24:10</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-[#60a5fa]">💪 Iron Stamina III</span>
+            <span class="text-[10px] text-[#a89686]">ACTIVE</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-[#f4b843]">🍀 Merchant Luck V</span>
+            <span class="text-[10px] text-[#a89686]">+15% ROI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer: Mana Engine & Server Ping -->
+    <div class="mt-6 pt-3 border-t-2 border-[#38261c] text-[10px]">
+      <div class="flex justify-between text-[#7be070] mb-1">
+        <span>MANA ENGINE: ONLINE</span>
+        <span>98%</span>
+      </div>
+      <div class="pixel-bar-bg mb-2">
+        <div class="pixel-bar-fill bg-[#52b74c]" style="width: 98%"></div>
+      </div>
+      <div class="flex justify-between text-[#a89686]">
+        <span>Realm: Nusantara-01</span>
+        <span class="text-[#7be070]">Ping: 12ms</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE AREA ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- TOP PERSISTENT HEADER BAR -->
+    <header class="mc-wood-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b-4 border-black">
+      <!-- Left Status Widgets -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="mc-wood-inset px-3 py-1 flex items-center gap-2 text-xs">
+          <span>🔥</span>
+          <span class="text-[#f4b843] font-bold">24 DAY STREAK</span>
+        </div>
+
+        <div class="mc-wood-inset px-3 py-1 flex items-center gap-3 text-xs">
+          <span class="text-[#60a5fa] font-bold">💎 24.50 DL</span>
+          <span class="text-[#45362f]">|</span>
+          <span class="text-[#f4b843] font-bold">🪙 Rp 14.85M</span>
+        </div>
+
+        <!-- Live Pomodoro Spell Timer -->
+        <div class="mc-wood-inset px-3 py-1 flex items-center gap-2 text-xs">
+          <span>⏳</span>
+          <span id="pomo-display" class="font-pixel-lg text-lg text-[#7be070] tracking-wider">25:00</span>
+          <button onclick="togglePomodoro()" id="pomo-btn" class="mc-btn-gold px-2 py-0.5 text-[10px]">
+            CAST FOCUS
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Quick Actions -->
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-[#a89686] hidden sm:inline">📅 Minggu, 25 Okt 2026</span>
+        <button onclick="switchPage('study')" class="mc-btn-wood px-2.5 py-1 text-xs">+ Quick Scroll</button>
+        <div class="w-7 h-7 bg-[#52b74c] border-2 border-black flex items-center justify-center text-xs font-bold text-black">
+          KF
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 1: STUDY DUNGEON & ENCHANTED LIBRARY                           -->
+    <!-- =================================================================== -->
+    <main id="page-study" class="p-4 space-y-4 flex-1 overflow-y-auto">
+
+      <!-- Page Banner -->
+      <div class="mc-wood-panel p-4 vine-corner-tl vine-corner-tr flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] bg-[#276e27] text-[#7be070] px-2 py-0.5 border border-black font-bold">MODULE B // ARCANE LIBRARY</span>
+            <span class="text-xs text-[#a89686]">🍀 Overgrown Study Sanctum</span>
+          </div>
+          <h2 class="font-pixel-title text-base sm:text-lg text-[#f4b843] mt-1">STUDY DUNGEON & ENCHANTED LIBRARY</h2>
+          <p class="text-xs text-[#cbb8a9]">Manajemen quest belajar, kalender boss raid akademik, mading taktis, dan gulungan mantra.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="mc-wood-inset px-3 py-2 text-right">
+            <p class="text-[10px] text-[#a89686]">MANA VESSEL</p>
+            <p class="font-pixel-lg text-xl text-[#60a5fa]">98% CAP (490/500)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Column Study Grid -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- COLUMN 1: TARGET LISTS (QUEST TASK BOARD) [4 Cols] -->
+        <section class="xl:col-span-4 mc-wood-panel p-4 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between border-b-2 border-[#38261c] pb-2 mb-3">
+              <h3 class="font-pixel-title text-xs text-[#f4b843]">🎯 TARGET LISTS (QUESTS)</h3>
+              <span class="text-[10px] text-[#7be070]">+545 EXP AVAILABLE</span>
+            </div>
+
+            <!-- Add New Study Quest Input -->
+            <div class="flex gap-2 mb-4">
+              <input id="study-quest-input" type="text" placeholder="+ Tambah target belajar baru..." 
+                class="flex-1 mc-wood-inset px-2.5 py-1.5 text-xs text-[#f3e5ab] placeholder-[#7a6858] focus:outline-none focus:border-[#f4b843]" />
+              <button onclick="addStudyQuest()" class="mc-btn-gold px-3 py-1.5 text-xs">+ ADD</button>
+            </div>
+
+            <!-- Quest Cards Container -->
+            <div id="study-quest-list" class="space-y-3">
+              <!-- Quest 1 -->
+              <div class="mc-wood-card p-3">
+                <div class="flex justify-between items-start gap-2">
+                  <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" onchange="toggleQuestDone(this)" class="mt-1 accent-[#52b74c]" />
+                    <div>
+                      <span class="text-xs font-bold text-[#f3e5ab] block">Mastery React & 3D Card Flip Motion</span>
+                      <span class="text-[10px] text-[#a89686]">Chapter IV: CSS Perspective & Tree Hierarchy</span>
+                    </div>
+                  </label>
+                  <span class="text-[10px] bg-[#38261c] text-[#f4b843] px-1.5 py-0.5 border border-[#f4b843] shrink-0">+280 EXP</span>
+                </div>
+                <div class="mt-2.5">
+                  <div class="flex justify-between text-[10px] mb-1">
+                    <span class="text-[#60a5fa]">Mana Flow Progress</span>
+                    <span class="text-[#f4b843]">75% (3/4 Modul)</span>
+                  </div>
+                  <div class="pixel-bar-bg">
+                    <div class="pixel-bar-fill bg-[#3b82f6]" style="width: 75%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quest 2 -->
+              <div class="mc-wood-card p-3">
+                <div class="flex justify-between items-start gap-2">
+                  <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" onchange="toggleQuestDone(this)" class="mt-1 accent-[#52b74c]" />
+                    <div>
+                      <span class="text-xs font-bold text-[#f3e5ab] block">Algorithm Graph & Tree Traversal</span>
+                      <span class="text-[10px] text-[#a89686]">Solve 5 Medium LeetCode / Dungeon Riddles</span>
+                    </div>
+                  </label>
+                  <span class="text-[10px] bg-[#38261c] text-[#7be070] px-1.5 py-0.5 border border-[#52b74c] shrink-0">+145 EXP</span>
+                </div>
+                <div class="mt-2.5">
+                  <div class="flex justify-between text-[10px] mb-1">
+                    <span class="text-[#7be070]">Mana Flow Progress</span>
+                    <span class="text-[#7be070]">60% (3/5 Riddles)</span>
+                  </div>
+                  <div class="pixel-bar-bg">
+                    <div class="pixel-bar-fill bg-[#52b74c]" style="width: 60%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quest 3 -->
+              <div class="mc-wood-card p-3">
+                <div class="flex justify-between items-start gap-2">
+                  <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" checked onchange="toggleQuestDone(this)" class="mt-1 accent-[#52b74c]" />
+                    <div>
+                      <span class="text-xs font-bold line-through text-[#7a6858] block">System Design & PRD Documentation</span>
+                      <span class="text-[10px] text-[#7be070]">COMPLETED // +120 EXP CLAIMED</span>
+                    </div>
+                  </label>
+                  <span class="text-[10px] bg-[#276e27] text-white px-1.5 py-0.5 border border-black shrink-0">DONE</span>
+                </div>
+                <div class="mt-2.5">
+                  <div class="pixel-bar-bg">
+                    <div class="pixel-bar-fill bg-[#f4b843]" style="width: 100%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arcane XP Lab Footer -->
+          <div class="mc-wood-inset p-3 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] text-[#a89686]">TODAY'S STUDY MANA GAIN</p>
+              <p class="font-pixel-lg text-xl text-[#7be070]">+540 EXP (3.5 Jam Fokus)</p>
+            </div>
+            <span class="text-2xl">🔮</span>
+          </div>
+        </section>
+
+        <!-- COLUMN 2: STUDY CALENDAR & TODAY'S QUEST LOG [5 Cols] -->
+        <section class="xl:col-span-5 space-y-4">
+
+          <!-- STUDY CALENDAR (7 COLUMN GRID) -->
+          <div class="mc-wood-panel p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#38261c] pb-2 mb-3">
+              <h3 class="font-pixel-title text-xs text-[#f4b843]">🗓️ STUDY CALENDAR [OKTOBER 2026]</h3>
+              <span class="text-[10px] bg-[#276e27] text-[#7be070] px-2 py-0.5 border border-black">🌿 24 DAY IVY STREAK</span>
+            </div>
+
+            <!-- Days of Week Header -->
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-[#f4b843] font-bold mb-1">
+              <div>SEN</div><div>SEL</div><div>RAB</div><div>KAM</div><div>JUM</div><div>SAB</div><div>MIN</div>
+            </div>
+
+            <!-- Calendar Days Grid (Pixel Medieval Tiles) -->
+            <div class="grid grid-cols-7 gap-1.5 text-center text-xs">
+              <!-- Empty/Prev days -->
+              <div class="mc-wood-inset p-1.5 text-[#5c4938]">28</div>
+              <div class="mc-wood-inset p-1.5 text-[#5c4938]">29</div>
+              <div class="mc-wood-inset p-1.5 text-[#5c4938]">30</div>
+              <!-- Active Ivy Streak Days -->
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070] relative">1<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">2<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">3<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">4<span class="block text-[9px]">🌸</span></div>
+
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">5<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">6<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">7<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">8<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">9<span class="block text-[9px]">🌼</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">10<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">11<span class="block text-[9px]">🌿</span></div>
+
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">12<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">13<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">14<span class="block text-[9px]">🌸</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">15<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">16<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">17<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">18<span class="block text-[9px]">🌿</span></div>
+
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">19<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">20<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">21<span class="block text-[9px]">🌼</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">22<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">23<span class="block text-[9px]">🌿</span></div>
+              <div class="mc-wood-card p-1.5 border-[#52b74c] text-[#7be070]">24<span class="block text-[9px]">🌿</span></div>
+              <!-- TODAY -->
+              <div class="mc-wood-card p-1.5 bg-[#38261c] border-2 border-[#f4b843] text-[#f4b843] font-bold">25<span class="block text-[9px]">🔥NOW</span></div>
+
+              <div class="mc-wood-inset p-1.5 text-[#a89686]">26</div>
+              <div class="mc-wood-inset p-1.5 text-[#a89686]">27</div>
+              <div class="mc-wood-inset p-1.5 text-[#a89686]">28</div>
+              <div class="mc-wood-inset p-1.5 text-[#a89686]">29</div>
+              <!-- Dungeon Boss Day -->
+              <div class="mc-wood-card p-1.5 border-[#ef4444] text-[#fca5a5] font-bold">30<span class="block text-[9px]">💀BOSS</span></div>
+              <div class="mc-wood-inset p-1.5 text-[#a89686]">31</div>
+              <div class="mc-wood-inset p-1.5 text-[#5c4938]">1</div>
+            </div>
+          </div>
+
+          <!-- TODAY'S QUEST LOG -->
+          <div class="mc-wood-panel p-4">
+            <div class="flex items-center justify-between border-b-2 border-[#38261c] pb-2 mb-3">
+              <h3 class="font-pixel-title text-xs text-[#f4b843]">📜 TODAY'S QUEST LOG</h3>
+              <span class="text-[10px] text-[#a89686]">25 OKT 2026</span>
+            </div>
+
+            <div id="study-log-container" class="mc-wood-inset p-3 space-y-2.5 max-h-48 overflow-y-auto text-xs">
+              <div class="border-l-2 border-[#52b74c] pl-2">
+                <span class="text-[#7be070] font-bold">[09:30]</span>
+                <span> 2x Pomodoro Spell Casted (UI/UX & Motion Tree) — </span>
+                <span class="text-[#f4b843] font-bold">+120 EXP</span>
+              </div>
+              <div class="border-l-2 border-[#60a5fa] pl-2">
+                <span class="text-[#60a5fa] font-bold">[13:15]</span>
+                <span> Chapter IV Rune Translation & GitHub Commit Merged — </span>
+                <span class="text-[#f4b843] font-bold">+180 EXP</span>
+              </div>
+              <div class="border-l-2 border-[#f4b843] pl-2">
+                <span class="text-[#f4b843] font-bold">[ACTIVE]</span>
+                <span> Boss Raid Prep: Finalizing Questfolio Guildwood OS Architecture</span>
+              </div>
+            </div>
+
+            <div class="flex gap-2 mt-3">
+              <input id="study-log-input" type="text" placeholder="Catat aktivitas belajar hari ini..." 
+                class="flex-1 mc-wood-inset px-2.5 py-1.5 text-xs text-[#f3e5ab] placeholder-[#7a6858] focus:outline-none" />
+              <button onclick="addStudyLog()" class="mc-btn-green px-3 py-1.5 text-xs">LOG</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMN 3: PINBOARD, SPELL SCROLL & BOOKSHELF [3 Cols] -->
+        <section class="xl:col-span-3 space-y-4">
+
+          <!-- GUILD PINBOARD (4 PASTEL STICKY NOTES) -->
+          <div class="mc-wood-panel p-3.5">
+            <div class="flex items-center justify-between border-b-2 border-[#38261c] pb-2 mb-3">
+              <h3 class="font-pixel-title text-[11px] text-[#f4b843]">📌 GUILD PINBOARD</h3>
+              <span class="text-[10px] text-[#7be070]">4 MEMOS</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-[11px] text-[#1c110b]">
+              <!-- Note 1: Yellow -->
+              <div class="bg-[#fdf6b2] p-2.5 border-2 border-black shadow">
+                <div class="gold-pin"></div>
+                <p class="font-bold text-[10px] uppercase border-b border-black/20 pb-0.5 mb-1">1. Boss Raid Prep</p>
+                <p class="leading-tight text-[10px]">Ujian Algoritma 30 Okt. Siapkan 4 Mana Potion & ringkasan Graph.</p>
+              </div>
+              <!-- Note 2: Mint Green -->
+              <div class="bg-[#def7ec] p-2.5 border-2 border-black shadow">
+                <div class="gold-pin"></div>
+                <p class="font-bold text-[10px] uppercase border-b border-black/20 pb-0.5 mb-1">2. Herb Botany</p>
+                <p class="leading-tight text-[10px]">Push commit landing page & dokumentasi sebelum jam 21:00.</p>
+              </div>
+              <!-- Note 3: Ice Blue -->
+              <div class="bg-[#e1effe] p-2.5 border-2 border-black shadow">
+                <div class="gold-pin"></div>
+                <p class="font-bold text-[10px] uppercase border-b border-black/20 pb-0.5 mb-1">3. Spell Crafting</p>
+                <p class="leading-tight text-[10px]">Rasio Pomodoro: 50m Deep Focus + 10m Rest Campfire.</p>
+              </div>
+              <!-- Note 4: Rose Pink -->
+              <div class="bg-[#fce8e6] p-2.5 border-2 border-black shadow">
+                <div class="gold-pin"></div>
+                <p class="font-bold text-[10px] uppercase border-b border-black/20 pb-0.5 mb-1">4. Guild Rule</p>
+                <p class="leading-tight text-[10px]">Dilarang buka scroll medsos saat timer fokus menyala (-50 Gold).</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SPELL SCROLL SCRATCHPAD -->
+          <div class="mc-wood-panel p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-pixel-title text-[11px] text-[#f4b843]">📜 SPELL SCROLL</h3>
+              <span class="text-[10px] text-[#a89686]">Ink: 82%</span>
+            </div>
+            <div class="bg-[#e8dcc4] text-[#3a2a1d] p-2.5 border-2 border-black">
+              <textarea id="scroll-textarea" oninput="updateWordRunes()" rows="3" 
+                class="w-full bg-transparent text-xs focus:outline-none resize-none font-mono"
+              >Formula: Selesaikan 3 modul UI/UX malam ini lalu alokasikan profit DL ke chest tabungan.</textarea>
+              <div class="flex items-center justify-between pt-2 border-t border-[#3a2a1d]/30 text-[10px] font-bold">
+                <span id="word-runes-count">Word Runes: 15</span>
+                <button onclick="alert('Gulungan Mantra berhasil disimpan ke Perpustakaan Guild!')" class="bg-[#3a2a1d] text-[#f4b843] px-2 py-0.5">SAVE SCROLL</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ENCHANTED BOOKSHELF -->
+          <div class="mc-wood-panel p-3.5">
+            <h3 class="font-pixel-title text-[11px] text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-2.5">📚 ENCHANTED BOOKSHELF</h3>
+            <div class="space-y-2 text-xs">
+              <div class="mc-wood-card p-2 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-[#f87171]">📕 Tome I: Pyro Frontend</p>
+                  <p class="text-[10px] text-[#a89686]">Rank: Archmage (94%)</p>
+                </div>
+                <span class="text-[10px] mc-btn-wood px-2 py-0.5">OPEN</span>
+              </div>
+              <div class="mc-wood-card p-2 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-[#60a5fa]">📘 Tome IV: Frost Algo</p>
+                  <p class="text-[10px] text-[#a89686]">Rank: Master (78%)</p>
+                </div>
+                <span class="text-[10px] mc-btn-wood px-2 py-0.5">OPEN</span>
+              </div>
+              <div class="mc-wood-card p-2 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-[#f4b843]">📒 Tome IX: Celestial UI</p>
+                  <p class="text-[10px] text-[#a89686]">Rank: Adept (65%)</p>
+                </div>
+                <span class="text-[10px] mc-btn-wood px-2 py-0.5">OPEN</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 2: OLAHRAGA & GUILD TRAINING GROUNDS                           -->
+    <!-- =================================================================== -->
+    <main id="page-olahraga" class="p-4 space-y-4 flex-1 overflow-y-auto hidden">
+
+      <!-- Page Banner -->
+      <div class="mc-wood-panel p-4 vine-corner-tl vine-corner-tr flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] bg-[#7c2d12] text-[#fdba74] px-2 py-0.5 border border-black font-bold">MODULE D // PHYSICAL BARRACKS</span>
+            <span class="text-xs text-[#7be070]">⚔️ Iron Golem Training Regimen</span>
+          </div>
+          <h2 class="font-pixel-title text-base sm:text-lg text-[#f4b843] mt-1">GUILD BARRACKS & TRAINING GROUNDS (OLAHRAGA)</h2>
+          <p class="text-xs text-[#cbb8a9]">Quest latihan fisik, pemantauan Stamina & HP bar Minecraft, jadwal split dungeon, dan ransum nutrisi alkimia.</p>
+        </div>
+        <!-- Minecraft Health & Hunger HUD -->
+        <div class="flex flex-wrap gap-3">
+          <div class="mc-wood-inset px-3 py-2">
+            <p class="text-[10px] text-[#a89686]">HP / VITALITY</p>
+            <p class="text-sm tracking-tighter text-[#ef4444]">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️ <span class="text-xs text-white">100%</span></p>
+          </div>
+          <div class="mc-wood-inset px-3 py-2">
+            <p class="text-[10px] text-[#a89686]">STAMINA / ENERGY</p>
+            <p class="text-sm tracking-tighter text-[#f4b843]">🍗🍗🍗🍗🍗🍗🍗🍗🍖 <span class="text-xs text-white">85%</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 4 RPG Physical Attribute Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="mc-wood-panel p-3.5">
+          <div class="flex justify-between text-[10px] text-[#a89686]">
+            <span>⚔️ STRENGTH (UPPER/LIFT)</span>
+            <span class="text-[#7be070]">+240 XP</span>
+          </div>
+          <p class="font-pixel-lg text-3xl text-[#f4b843] mt-1">LVL 18 WARRIOR</p>
+          <div class="pixel-bar-bg mt-2">
+            <div class="pixel-bar-fill bg-[#ef4444]" style="width: 78%"></div>
+          </div>
+          <p class="text-[10px] text-[#cbb8a9] mt-1">Volume Mingguan: 14,200 KG</p>
+        </div>
+
+        <div class="mc-wood-panel p-3.5">
+          <div class="flex justify-between text-[10px] text-[#a89686]">
+            <span>🏹 AGILITY (CARDIO/RUN)</span>
+            <span class="text-[#60a5fa]">SPEED II</span>
+          </div>
+          <p class="font-pixel-lg text-3xl text-[#7be070] mt-1">24.5 KM</p>
+          <div class="pixel-bar-bg mt-2">
+            <div class="pixel-bar-fill bg-[#52b74c]" style="width: 82%"></div>
+          </div>
+          <p class="text-[10px] text-[#cbb8a9] mt-1">Avg Pace: 5'30"/km | Target: 30 KM</p>
+        </div>
+
+        <div class="mc-wood-panel p-3.5">
+          <div class="flex justify-between text-[10px] text-[#a89686]">
+            <span>🛡️ VITALITY STREAK</span>
+            <span class="text-[#f4b843]">ACTIVE</span>
+          </div>
+          <p class="font-pixel-lg text-3xl text-[#60a5fa] mt-1">14 HARI WORKOUT</p>
+          <div class="pixel-bar-bg mt-2">
+            <div class="pixel-bar-fill bg-[#3b82f6]" style="width: 90%"></div>
+          </div>
+          <p class="text-[10px] text-[#cbb8a9] mt-1">Recovery Sleep: 7.8 Jam / Malam</p>
+        </div>
+
+        <div class="mc-wood-panel p-3.5">
+          <div class="flex justify-between text-[10px] text-[#a89686]">
+            <span>🔥 CALORIE FURNACE</span>
+            <span class="text-[#fdba74]">SMELTING</span>
+          </div>
+          <p class="font-pixel-lg text-3xl text-[#f4b843] mt-1">2,340 KCAL</p>
+          <div class="pixel-bar-bg mt-2">
+            <div class="pixel-bar-fill bg-[#f4b843]" style="width: 88%"></div>
+          </div>
+          <p class="text-[10px] text-[#cbb8a9] mt-1">Protein Terpenuhi: 135g / 150g</p>
+        </div>
+      </div>
+
+      <!-- 3-Column Olahraga Main Grid -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- LEFT: DAILY WORKOUT QUESTS & SET TRACKER [4 Cols] -->
+        <section class="xl:col-span-4 mc-wood-panel p-4 space-y-3">
+          <div class="flex items-center justify-between border-b-2 border-[#38261c] pb-2">
+            <h3 class="font-pixel-title text-xs text-[#f4b843]">🏋️ DAILY TRAINING QUESTS</h3>
+            <span class="text-[10px] text-[#7be070]">PUSH & CORE DAY</span>
+          </div>
+
+          <!-- Workout 1 -->
+          <div class="mc-wood-card p-3 space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-xs font-bold text-[#f4b843]">⚔️ Heavy Chest Press / Push-Up</p>
+                <p class="text-[10px] text-[#a89686]">4 Sets × 12 Reps (RPE 8)</p>
+              </div>
+              <span class="text-[10px] bg-[#38261c] text-[#7be070] px-1.5 py-0.5 border border-[#52b74c]">+180 STR</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs text-[#cbb8a9]">Progress Set: <strong id="set-count-1" class="text-[#f4b843]">3</strong> / 4</span>
+              <div class="flex gap-1">
+                <button onclick="updateWorkoutSet(1, -1, 4)" class="mc-btn-wood px-2 py-0.5 text-xs">-</button>
+                <button onclick="updateWorkoutSet(1, 1, 4)" class="mc-btn-gold px-2 py-0.5 text-xs">+ SET</button>
+              </div>
+            </div>
+            <div class="pixel-bar-bg">
+              <div id="set-bar-1" class="pixel-bar-fill bg-[#f4b843]" style="width: 75%"></div>
+            </div>
+          </div>
+
+          <!-- Workout 2 -->
+          <div class="mc-wood-card p-3 space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-xs font-bold text-[#60a5fa]">🏹 Morning Shadow Run (5 KM)</p>
+                <p class="text-[10px] text-[#a89686]">Outdoor Jogging — Zone 2 Cardio</p>
+              </div>
+              <span class="text-[10px] bg-[#276e27] text-white px-1.5 py-0.5 border border-black">COMPLETED</span>
+            </div>
+            <div class="pixel-bar-bg">
+              <div class="pixel-bar-fill bg-[#52b74c]" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Workout 3 -->
+          <div class="mc-wood-card p-3 space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-xs font-bold text-[#f3e5ab]">🛡️ Iron Core Fortress (Plank & Leg Raise)</p>
+                <p class="text-[10px] text-[#a89686]">3 Sets × 60 Detik Hold</p>
+              </div>
+              <span class="text-[10px] bg-[#38261c] text-[#60a5fa] px-1.5 py-0.5 border border-[#60a5fa]">+120 VIT</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs text-[#cbb8a9]">Progress Set: <strong id="set-count-2" class="text-[#f4b843]">2</strong> / 3</span>
+              <div class="flex gap-1">
+                <button onclick="updateWorkoutSet(2, -1, 3)" class="mc-btn-wood px-2 py-0.5 text-xs">-</button>
+                <button onclick="updateWorkoutSet(2, 1, 3)" class="mc-btn-gold px-2 py-0.5 text-xs">+ SET</button>
+              </div>
+            </div>
+            <div class="pixel-bar-bg">
+              <div id="set-bar-2" class="pixel-bar-fill bg-[#3b82f6]" style="width: 66%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CENTER: WEEKLY SPLIT DUNGEON & WORKOUT LOG [5 Cols] -->
+        <section class="xl:col-span-5 space-y-4">
+          <div class="mc-wood-panel p-4">
+            <h3 class="font-pixel-title text-xs text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-3">🗺️ WEEKLY TRAINING SPLIT MAP</h3>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px]">
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">SEN</p>
+                <p class="text-base my-1">⚔️</p>
+                <p class="text-[9px] text-[#7be070]">PUSH RAID</p>
+              </div>
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">SEL</p>
+                <p class="text-base my-1">⛏️</p>
+                <p class="text-[9px] text-[#7be070]">PULL MINE</p>
+              </div>
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">RAB</p>
+                <p class="text-base my-1">🔥</p>
+                <p class="text-[9px] text-[#fdba74]">REST FIRE</p>
+              </div>
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">KAM</p>
+                <p class="text-base my-1">💀</p>
+                <p class="text-[9px] text-[#fca5a5]">LEG BOSS</p>
+              </div>
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">JUM</p>
+                <p class="text-base my-1">🏹</p>
+                <p class="text-[9px] text-[#60a5fa]">UPPER ARENA</p>
+              </div>
+              <div class="mc-wood-card p-2 border-[#52b74c]">
+                <p class="font-bold text-[#f4b843]">SAB</p>
+                <p class="text-base my-1">🐎</p>
+                <p class="text-[9px] text-[#7be070]">5K SPRINT</p>
+              </div>
+              <div class="mc-wood-card p-2 bg-[#38261c] border-2 border-[#f4b843]">
+                <p class="font-bold text-[#f4b843]">MIN</p>
+                <p class="text-base my-1">🛡️</div>
+                <p class="text-[9px] text-[#f4b843]">CORE + RUN</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Combat & Workout Log -->
+          <div class="mc-wood-panel p-4">
+            <h3 class="font-pixel-title text-xs text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-3">📓 COMBAT & WORKOUT LOG</h3>
+            <div class="mc-wood-inset p-3 space-y-2 text-xs">
+              <div class="flex justify-between border-b border-[#38261c] pb-1.5">
+                <span>🏃 <strong>06:45</strong> — 5KM Morning Jog (Bekasi Guild Track)</span>
+                <span class="text-[#7be070] font-bold">27m 15s (+200 AGI)</span>
+              </div>
+              <div class="flex justify-between border-b border-[#38261c] pb-1.5">
+                <span>🏋️ <strong>16:30</strong> — Dumbbell Press PR (32.5 KG × 8 Reps)</span>
+                <span class="text-[#f4b843] font-bold">NEW PR! (+250 STR)</span>
+              </div>
+              <div class="flex justify-between">
+                <span>🧪 <strong>18:00</strong> — Consumed Whey Elixir + Creatine Rune</span>
+                <span class="text-[#60a5fa] font-bold">RECOVERY +45g PRO</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: ALCHEMIST RATIONS & PR TROPHIES [3 Cols] -->
+        <section class="xl:col-span-3 space-y-4">
+          <div class="mc-wood-panel p-3.5">
+            <h3 class="font-pixel-title text-[11px] text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-3">🧪 ALCHEMIST HYDRATION & RATIONS</h3>
+            <p class="text-[11px] text-[#cbb8a9] mb-2">Water Flasks (<span id="water-count" class="text-[#60a5fa] font-bold">6</span> / 8 Bottles — 2.4L):</p>
+            <div class="grid grid-cols-4 gap-2 mb-3">
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg border-[#60a5fa]">🧪</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg opacity-40">🫙</button>
+              <button onclick="drinkWater(this)" class="mc-wood-inset p-2 text-center text-lg opacity-40">🫙</button>
+            </div>
+            <p class="text-[10px] text-[#a89686]">Klik botol kosong untuk minum (+0.3L Mana Hydration).</p>
+          </div>
+
+          <!-- Personal Records Armory -->
+          <div class="mc-wood-panel p-3.5">
+            <h3 class="font-pixel-title text-[11px] text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-2.5">🏆 HALL OF PERSONAL RECORDS</h3>
+            <div class="space-y-2 text-xs">
+              <div class="mc-wood-card p-2 flex justify-between">
+                <span>⚔️ Bench Press</span>
+                <span class="text-[#f4b843] font-bold">85 KG</span>
+              </div>
+              <div class="mc-wood-card p-2 flex justify-between">
+                <span>🛡️ Deadlift</span>
+                <span class="text-[#f4b843] font-bold">130 KG</span>
+              </div>
+              <div class="mc-wood-card p-2 flex justify-between">
+                <span>🧗 Pull-Ups Max</span>
+                <span class="text-[#7be070] font-bold">16 REPS</span>
+              </div>
+              <div class="mc-wood-card p-2 flex justify-between">
+                <span>🏹 5K Fast Run</span>
+                <span class="text-[#60a5fa] font-bold">24m 10s</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 3: ECONOMY WALLET (TREASURY & P&L GUILD)                       -->
+    <!-- =================================================================== -->
+    <main id="page-wallet" class="p-4 space-y-4 flex-1 overflow-y-auto hidden">
+
+      <!-- Page Banner -->
+      <div class="mc-wood-panel p-4 vine-corner-tl vine-corner-tr flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] bg-[#f4b843] text-black px-2 py-0.5 border border-black font-bold">MODULE C // TREASURY & P&L GUILD</span>
+            <span class="text-xs text-[#7be070]">🪙 Multi-Asset Arbitrage & Ledger</span>
+          </div>
+          <h2 class="font-pixel-title text-base sm:text-lg text-[#f4b843] mt-1">TREASURY & P&L GUILD (ECONOMY WALLET)</h2>
+          <p class="text-xs text-[#cbb8a9]">Portofolio kas IDR, arbitrase Diamond Lock (DL) & kripto, grafik trajektori kekayaan, dan buku besar guild.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchChartAxis('IDR')" id="btn-axis-idr" class="mc-btn-gold px-3 py-1.5 text-xs">SUMBU RP (IDR)</button>
+          <button onclick="switchChartAxis('DL')" id="btn-axis-dl" class="mc-btn-wood px-3 py-1.5 text-xs">SUMBU DL</button>
+        </div>
+      </div>
+
+      <!-- TOP 5 METRIC CARDS (Sesuai PRD & Gambar Referensi) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="mc-wood-panel p-3.5">
+          <p class="text-[10px] text-[#a89686] uppercase">1. Tabungan IDR</p>
+          <p class="font-pixel-lg text-3xl text-[#f4b843] mt-1">Rp 14.85M</p>
+          <p class="text-[10px] text-[#7be070] mt-1">▲ +12.4% bulan ini</p>
+        </div>
+        <div class="mc-wood-panel p-3.5">
+          <p class="text-[10px] text-[#a89686] uppercase">2. Gross Valuation</p>
+          <p class="font-pixel-lg text-3xl text-[#f4b843] mt-1">Rp 42.60M</p>
+          <p class="text-[10px] text-[#cbb8a9] mt-1">IDR + Crypto + Game Lock</p>
+        </div>
+        <div class="mc-wood-panel p-3.5">
+          <p class="text-[10px] text-[#a89686] uppercase">3. Net Profit GT</p>
+          <p class="font-pixel-lg text-3xl text-[#7be070] mt-1">+24.50 DL</p>
+          <p class="text-[10px] text-[#60a5fa] mt-1">≈ Rp 6.125.000 Arbitrase</p>
+        </div>
+        <div class="mc-wood-panel p-3.5">
+          <p class="text-[10px] text-[#a89686] uppercase">4. Win Rate</p>
+          <p class="font-pixel-lg text-3xl text-[#f4b843] mt-1">88%</p>
+          <p class="text-[10px] text-[#7be070] mt-1">22 Wins / 3 Losses</p>
+        </div>
+        <div class="mc-wood-panel p-3.5">
+          <p class="text-[10px] text-[#a89686] uppercase">5. Guild ROI</p>
+          <p class="font-pixel-lg text-3xl text-[#7be070] mt-1">+42.5%</p>
+          <p class="text-[10px] text-[#f4b843] mt-1">★ Rank S Treasury</p>
+        </div>
+      </div>
+
+      <!-- MIDDLE SECTION: TRAJECTORY CHART + MULTI-WALLET MINECRAFT CHESTS -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- Cumulative Net Worth Trajectory (8 Cols) -->
+        <div class="xl:col-span-8 mc-wood-panel p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#38261c] pb-2 mb-3">
+            <div>
+              <h3 class="font-pixel-title text-xs text-[#f4b843]">📈 CUMULATIVE NET WORTH TRAJECTORY</h3>
+              <p class="text-[10px] text-[#a89686]">Pertumbuhan nilai portofolio dari Wk 01 s/d Today (Wk 08)</p>
+            </div>
+            <span id="chart-badge" class="text-xs bg-[#38261c] text-[#f4b843] px-2.5 py-1 border border-[#f4b843] font-bold">
+              CURRENT: Rp 42.600.000
+            </span>
+          </div>
+
+          <!-- Retro 8-Bit SVG Chart -->
+          <div class="mc-wood-inset p-4 relative">
+            <svg viewBox="0 0 700 200" class="w-full h-48 overflow-visible">
+              <!-- Grid Lines -->
+              <line x1="40" y1="20" x2="680" y2="20" stroke="#2c1d14" stroke-dasharray="4" />
+              <line x1="40" y1="70" x2="680" y2="70" stroke="#2c1d14" stroke-dasharray="4" />
+              <line x1="40" y1="120" x2="680" y2="120" stroke="#2c1d14" stroke-dasharray="4" />
+              <line x1="40" y1="170" x2="680" y2="170" stroke="#38261c" stroke-width="2" />
+
+              <!-- Area Fill under Trajectory -->
+              <polygon id="chart-area" points="50,155 140,140 230,125 320,130 410,95 500,75 590,55 670,25 670,170 50,170" fill="rgba(244, 184, 67, 0.16)" />
+
+              <!-- Pixel Gold Trajectory Line -->
+              <polyline id="chart-line" fill="none" stroke="#f4b843" stroke-width="4" 
+                points="50,155 140,140 230,125 320,130 410,95 500,75 590,55 670,25" />
+
+              <!-- Data Nodes (Pixel Squares) -->
+              <rect x="46" y="151" width="8" height="8" fill="#f4b843" stroke="#000" />
+              <rect x="136" y="136" width="8" height="8" fill="#f4b843" stroke="#000" />
+              <rect x="226" y="121" width="8" height="8" fill="#f4b843" stroke="#000" />
+              <rect x="316" y="126" width="8" height="8" fill="#ef4444" stroke="#000" />
+              <rect x="406" y="91" width="8" height="8" fill="#f4b843" stroke="#000" />
+              <rect x="496" y="71" width="8" height="8" fill="#f4b843" stroke="#000" />
+              <rect x="586" y="51" width="8" height="8" fill="#7be070" stroke="#000" />
+              <rect x="665" y="20" width="10" height="10" fill="#7be070" stroke="#000" />
+
+              <!-- X-Axis Labels -->
+              <text x="40" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 01</text>
+              <text x="130" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 02</text>
+              <text x="220" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 03</text>
+              <text x="310" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 04</text>
+              <text x="400" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 05</text>
+              <text x="490" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 06</text>
+              <text x="580" y="190" fill="#a89686" font-size="10" font-family="Space Mono">WK 07</text>
+              <text x="640" y="190" fill="#f4b843" font-size="10" font-weight="bold" font-family="Space Mono">TODAY</text>
+            </svg>
+          </div>
+
+          <!-- 3 Summary Stats Below Chart -->
+          <div class="grid grid-cols-3 gap-3 mt-3 pt-2 border-t-2 border-[#38261c] text-xs">
+            <div class="mc-wood-card p-2.5">
+              <p class="text-[10px] text-[#a89686]">TOTAL PEMASUKAN</p>
+              <p class="font-pixel-lg text-xl text-[#7be070]">Rp 18.250.000</p>
+            </div>
+            <div class="mc-wood-card p-2.5">
+              <p class="text-[10px] text-[#a89686]">TOTAL PENGELUARAN</p>
+              <p class="font-pixel-lg text-xl text-[#f87171]">Rp 3.400.000</p>
+            </div>
+            <div class="mc-wood-card p-2.5">
+              <p class="text-[10px] text-[#a89686]">ASET AKTIF DL</p>
+              <p class="font-pixel-lg text-xl text-[#60a5fa]">24.50 DL</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Wallet Minecraft Chests & Converter (4 Cols) -->
+        <div class="xl:col-span-4 mc-wood-panel p-4 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="font-pixel-title text-xs text-[#f4b843] border-b-2 border-[#38261c] pb-2 mb-3">🧰 GUILD VAULT CHESTS</h3>
+            <div class="space-y-2.5">
+              <div class="mc-wood-card p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">📦</span>
+                  <div>
+                    <p class="text-xs font-bold text-[#f4b843]">Oak Chest (BCA & Gopay)</p>
+                    <p class="text-[10px] text-[#a89686]">Liquid Daily Fiat IDR</p>
+                  </div>
+                </div>
+                <span class="font-pixel-lg text-xl text-[#f3e5ab]">Rp 14.85M</span>
+              </div>
+
+              <div class="mc-wood-card p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">💎</span>
+                  <div>
+                    <p class="text-xs font-bold text-[#60a5fa]">Diamond Lock Box (GT)</p>
+                    <p class="text-[10px] text-[#a89686]">142 WL + 24.50 DL Vault</p>
+                  </div>
+                </div>
+                <span class="font-pixel-lg text-xl text-[#60a5fa]">24.50 DL</span>
+              </div>
+
+              <div class="mc-wood-card p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🔮</span>
+                  <div>
+                    <p class="text-xs font-bold text-[#7be070]">Ender Chest (Web3 / Bibit)</p>
+                    <p class="text-[10px] text-[#a89686]">Long-Term Guild Reserve</p>
+                  </div>
+                </div>
+                <span class="font-pixel-lg text-xl text-[#7be070]">Rp 21.62M</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alchemy Currency Converter (DL to IDR) -->
+          <div class="mc-wood-inset p-3">
+            <p class="text-[10px] text-[#f4b843] font-bold mb-2">⚖️ ALCHEMY SMELTER (1 DL = Rp 250.000)</p>
+            <div class="flex items-center gap-2">
+              <input id="dl-input" type="number" value="10" oninput="convertDL()" 
+                class="w-20 mc-wood-card px-2 py-1 text-xs text-[#f4b843] font-bold focus:outline-none" />
+              <span class="text-xs text-[#60a5fa] font-bold">DL ⇄</span>
+              <span id="idr-output" class="font-pixel-lg text-xl text-[#7be070]">Rp 2.500.000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM SECTION: GUILD P&L LEDGER BOOK (TABEL TRANSAKSI) -->
+      <div class="mc-wood-panel p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#38261c] pb-3 mb-3">
+          <div>
+            <h3 class="font-pixel-title text-xs text-[#f4b843]">📖 GUILD P&L LEDGER BOOK</h3>
+            <p class="text-[10px] text-[#a89686]">Catatan mutasi koin keluar/masuk dan hasil ekspedisi arbitrase guild</p>
+          </div>
+
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="filterLedger('ALL')" class="mc-btn-gold px-2.5 py-1 text-[10px]">SEMUA</button>
+            <button onclick="filterLedger('INCOME')" class="mc-btn-wood px-2.5 py-1 text-[10px] text-[#7be070]">MASUK</button>
+            <button onclick="filterLedger('EXPENSE')" class="mc-btn-wood px-2.5 py-1 text-[10px] text-[#f87171]">KELUAR</button>
+            <button onclick="filterLedger('TRADE')" class="mc-btn-wood px-2.5 py-1 text-[10px] text-[#60a5fa]">TRADE DL</button>
+          </div>
+        </div>
+
+        <!-- Quick Add Transaction Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3 mc-wood-inset p-2.5">
+          <select id="tx-type" class="sm:col-span-2 mc-wood-card px-2 py-1.5 text-xs text-[#f4b843]">
+            <option value="INCOME">INCOME (+)</option>
+            <option value="EXPENSE">EXPENSE (-)</option>
+            <option value="TRADE">TRADE (DL)</option>
+          </select>
+          <input id="tx-desc" type="text" placeholder="Deskripsi transaksi / quest bounty..." class="sm:col-span-5 mc-wood-card px-2.5 py-1.5 text-xs text-[#f3e5ab]" />
+          <input id="tx-amount" type="text" placeholder="Jumlah (cth: +Rp 1.500.000 / +5 DL)" class="sm:col-span-3 mc-wood-card px-2.5 py-1.5 text-xs text-[#f4b843]" />
+          <button onclick="addLedgerRow()" class="sm:col-span-2 mc-btn-green py-1.5 text-xs">+ CATAT</button>
+        </div>
+
+        <!-- Pixel Wood Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b-2 border-[#38261c] text-[10px] text-[#a89686] uppercase">
+                <th class="py-2 px-3">Tanggal</th>
+                <th class="py-2 px-3">Tipe</th>
+                <th class="py-2 px-3">Deskripsi Ekspedisi / Transaksi</th>
+                <th class="py-2 px-3 text-right">Jumlah</th>
+                <th class="py-2 px-3 text-center">Status</th>
+                <th class="py-2 px-3 text-center">Opsi</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody" class="divide-y divide-[#2c1d14]">
+              <tr data-type="INCOME" class="hover:bg-[#2d1e16]">
+                <td class="py-2.5 px-3 text-[#a89686]">25 Okt 2026</td>
+                <td class="py-2.5 px-3"><span class="bg-[#276e27] text-[#7be070] px-2 py-0.5 text-[10px] border border-black font-bold">▲ INCOME</span></td>
+                <td class="py-2.5 px-3 font-bold">Project Landing Page & 3D Card UI Bounty (Tier S)</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#7be070]">+8.500.000 IDR</td>
+                <td class="py-2.5 px-3 text-center"><span class="text-[10px] text-[#7be070]">Selesai</span></td>
+                <td class="py-2.5 px-3 text-center"><button class="mc-btn-wood px-2 py-0.5 text-[10px]">DETAIL</button></td>
+              </tr>
+              <tr data-type="TRADE" class="hover:bg-[#2d1e16]">
+                <td class="py-2.5 px-3 text-[#a89686]">24 Okt 2026</td>
+                <td class="py-2.5 px-3"><span class="bg-[#1e3a8a] text-[#93c5fd] px-2 py-0.5 text-[10px] border border-black font-bold">⇄ TRADE</span></td>
+                <td class="py-2.5 px-3 font-bold">Diamond Lock Arbitrage Flip (World Vend Guild)</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#60a5fa]">+12.50 DL</td>
+                <td class="py-2.5 px-3 text-center"><span class="text-[10px] text-[#7be070]">Selesai</span></td>
+                <td class="py-2.5 px-3 text-center"><button class="mc-btn-wood px-2 py-0.5 text-[10px]">DETAIL</button></td>
+              </tr>
+              <tr data-type="EXPENSE" class="hover:bg-[#2d1e16]">
+                <td class="py-2.5 px-3 text-[#a89686]">22 Okt 2026</td>
+                <td class="py-2.5 px-3"><span class="bg-[#7f1d1d] text-[#fca5a5] px-2 py-0.5 text-[10px] border border-black font-bold">▼ EXPENSE</span></td>
+                <td class="py-2.5 px-3">Mana Potion & Catalyst (Cloud Server + Gym Rations)</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#f87171]">-1.450.000 IDR</td>
+                <td class="py-2.5 px-3 text-center"><span class="text-[10px] text-[#7be070]">Selesai</span></td>
+                <td class="py-2.5 px-3 text-center"><button class="mc-btn-wood px-2 py-0.5 text-[10px]">DETAIL</button></td>
+              </tr>
+              <tr data-type="INCOME" class="hover:bg-[#2d1e16]">
+                <td class="py-2.5 px-3 text-[#a89686]">19 Okt 2026</td>
+                <td class="py-2.5 px-3"><span class="bg-[#276e27] text-[#7be070] px-2 py-0.5 text-[10px] border border-black font-bold">▲ INCOME</span></td>
+                <td class="py-2.5 px-3 font-bold">Arcane Core Dividend & Staking Yield</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#7be070]">+3.200.000 IDR</td>
+                <td class="py-2.5 px-3 text-center"><span class="text-[10px] text-[#7be070]">Selesai</span></td>
+                <td class="py-2.5 px-3 text-center"><button class="mc-btn-wood px-2 py-0.5 text-[10px]">DETAIL</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== INTERACTIVE JAVASCRIPT ==================== -->
+  <script>
+    // 1. Page Navigation Switcher
+    function switchPage(pageId) {
+      const pages = ['study', 'olahraga', 'wallet'];
+      pages.forEach(p => {
+        document.getElementById('page-' + p).classList.add('hidden');
+        document.getElementById('nav-' + p).classList.remove('active-nav');
+      });
+      document.getElementById('page-' + pageId).classList.remove('hidden');
+      document.getElementById('nav-' + pageId).classList.add('active-nav');
+    }
+
+    // 2. Pomodoro Spell Timer
+    let pomoSeconds = 25 * 60;
+    let pomoInterval = null;
+    function togglePomodoro() {
+      const btn = document.getElementById('pomo-btn');
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.textContent = 'CAST FOCUS';
+      } else {
+        btn.textContent = 'PAUSE SPELL';
+        pomoInterval = setInterval(() => {
+          if (pomoSeconds > 0) {
+            pomoSeconds--;
+            const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+            const s = String(pomoSeconds % 60).padStart(2, '0');
+            document.getElementById('pomo-display').textContent = `${m}:${s}`;
+          }
+        }, 1000);
+      }
+    }
+
+    // 3. Study Quest Addition & Word Runes Counter
+    function addStudyQuest() {
+      const input = document.getElementById('study-quest-input');
+      const title = input.value.trim();
+      if (!title) return;
+      const container = document.getElementById('study-quest-list');
+      const card = document.createElement('div');
+      card.className = 'mc-wood-card p-3';
+      card.innerHTML = `
+        <div class="flex justify-between items-start gap-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" onchange="toggleQuestDone(this)" class="mt-1 accent-[#52b74c]" />
+            <div>
+              <span class="text-xs font-bold text-[#f3e5ab] block">${title}</span>
+              <span class="text-[10px] text-[#a89686]">New Study Dungeon Quest</span>
+            </div>
+          </label>
+          <span class="text-[10px] bg-[#38261c] text-[#f4b843] px-1.5 py-0.5 border border-[#f4b843] shrink-0">+150 EXP</span>
+        </div>
+        <div class="mt-2">
+          <div class="pixel-bar-bg"><div class="pixel-bar-fill bg-[#52b74c]" style="width: 20%"></div></div>
+        </div>
+      `;
+      container.prepend(card);
+      input.value = '';
+    }
+
+    function toggleQuestDone(checkbox) {
+      const textSpan = checkbox.nextElementSibling.querySelector('span');
+      if (checkbox.checked) {
+        textSpan.classList.add('line-through', 'text-[#7a6858]');
+      } else {
+        textSpan.classList.remove('line-through', 'text-[#7a6858]');
+      }
+    }
+
+    function addStudyLog() {
+      const input = document.getElementById('study-log-input');
+      if (!input.value.trim()) return;
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const logBox = document.getElementById('study-log-container');
+      const div = document.createElement('div');
+      div.className = 'border-l-2 border-[#7be070] pl-2';
+      div.innerHTML = `<span class="text-[#7be070] font-bold">[${time}]</span> <span>${input.value} — </span><span class="text-[#f4b843] font-bold">+100 EXP</span>`;
+      logBox.prepend(div);
+      input.value = '';
+    }
+
+    function updateWordRunes() {
+      const text = document.getElementById('scroll-textarea').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('word-runes-count').textContent = `Word Runes: ${words}`;
+    }
+
+    // 4. Olahraga Workout Set Counter & Water Potion Tracker
+    function updateWorkoutSet(id, delta, maxSets) {
+      const countEl = document.getElementById('set-count-' + id);
+      const barEl = document.getElementById('set-bar-' + id);
+      let current = parseInt(countEl.textContent) + delta;
+      if (current < 0) current = 0;
+      if (current > maxSets) current = maxSets;
+      countEl.textContent = current;
+      barEl.style.width = Math.round((current / maxSets) * 100) + '%';
+    }
+
+    function drinkWater(btn) {
+      if (btn.textContent === '🫙') {
+        btn.textContent = '🧪';
+        btn.classList.remove('opacity-40');
+        btn.classList.add('border-[#60a5fa]');
+      } else {
+        btn.textContent = '🫙';
+        btn.classList.add('opacity-40');
+        btn.classList.remove('border-[#60a5fa]');
+      }
+      const filled = document.querySelectorAll('#page-olahraga button').length;
+    }
+
+    // 5. Economy Wallet Chart Axis Switcher, DL Converter & Ledger Filter
+    function switchChartAxis(unit) {
+      const badge = document.getElementById('chart-badge');
+      const btnIdr = document.getElementById('btn-axis-idr');
+      const btnDl = document.getElementById('btn-axis-dl');
+      if (unit === 'DL') {
+        badge.textContent = 'CURRENT: 170.40 DL (NET VAULT)';
+        btnDl.className = 'mc-btn-gold px-3 py-1.5 text-xs';
+        btnIdr.className = 'mc-btn-wood px-3 py-1.5 text-xs';
+      } else {
+        badge.textContent = 'CURRENT: Rp 42.600.000';
+        btnIdr.className = 'mc-btn-gold px-3 py-1.5 text-xs';
+        btnDl.className = 'mc-btn-wood px-3 py-1.5 text-xs';
+      }
+    }
+
+    function convertDL() {
+      const dl = parseFloat(document.getElementById('dl-input').value) || 0;
+      const idr = dl * 250000;
+      document.getElementById('idr-output').textContent = 'Rp ' + idr.toLocaleString('id-ID');
+    }
+
+    function filterLedger(type) {
+      const rows = document.querySelectorAll('#ledger-tbody tr');
+      rows.forEach(row => {
+        if (type === 'ALL' || row.getAttribute('data-type') === type) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    function addLedgerRow() {
+      const type = document.getElementById('tx-type').value;
+      const desc = document.getElementById('tx-desc').value.trim();
+      const amount = document.getElementById('tx-amount').value.trim();
+      if (!desc || !amount) return;
+
+      const tbody = document.getElementById('ledger-tbody');
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-type', type);
+      tr.className = 'hover:bg-[#2d1e16]';
+
+      let badgeHtml = `<span class="bg-[#276e27] text-[#7be070] px-2 py-0.5 text-[10px] border border-black font-bold">▲ INCOME</span>`;
+      let amountColor = 'text-[#7be070]';
+      if (type === 'EXPENSE') {
+        badgeHtml = `<span class="bg-[#7f1d1d] text-[#fca5a5] px-2 py-0.5 text-[10px] border border-black font-bold">▼ EXPENSE</span>`;
+        amountColor = 'text-[#f87171]';
+      } else if (type === 'TRADE') {
+        badgeHtml = `<span class="bg-[#1e3a8a] text-[#93c5fd] px-2 py-0.5 text-[10px] border border-black font-bold">⇄ TRADE</span>`;
+        amountColor = 'text-[#60a5fa]';
+      }
+
+      tr.innerHTML = `
+        <td class="py-2.5 px-3 text-[#a89686]">25 Okt 2026</td>
+        <td class="py-2.5 px-3">${badgeHtml}</td>
+        <td class="py-2.5 px-3 font-bold">${desc}</td>
+        <td class="py-2.5 px-3 text-right font-bold ${amountColor}">${amount}</td>
+        <td class="py-2.5 px-3 text-center"><span class="text-[10px] text-[#7be070]">Selesai</span></td>
+        <td class="py-2.5 px-3 text-center"><button class="mc-btn-wood px-2 py-0.5 text-[10px]">DETAIL</button></td>
+      `;
+      tbody.prepend(tr);
+      document.getElementById('tx-desc').value = '';
+      document.getElementById('tx-amount').value = '';
+    }
+  </script>
+</body>
+</html>
