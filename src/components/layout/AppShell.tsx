@@ -4,23 +4,29 @@ import Sidebar from './Sidebar';
 import TopBar, { type QuickAddAction } from './TopBar';
 import CommandPalette from './CommandPalette';
 import type { GrimoireBook, StudyDailyTask, StudyWebModule, StudyWeeklyGoal } from '../../types/study';
+import type { EconomyCategory, EconomyVaultItem } from '../../types/economy';
 
 interface AppShellProps {
   children: React.ReactNode;
   userDisplayName: string;
   userSubtitle: string;
   streakDays: number;
+  liveBglRateIdr?: number;
   incompleteTodayTasks: StudyDailyTask[];
   upcomingDeadlines: StudyWeeklyGoal[];
   books: GrimoireBook[];
   webModules: StudyWebModule[];
   todayTasks: StudyDailyTask[];
+  vaultItems?: EconomyVaultItem[];
+  economyCategories?: EconomyCategory[];
   onOpenBook: (book: GrimoireBook) => void;
   onOpenActiveGrimoire: () => void;
+  onOpenLiveChart: () => void;
   onOpenWebModule: (mod: StudyWebModule) => void;
   onQuickAddAction: (action: QuickAddAction) => void;
   onToggleTask: (task: StudyDailyTask) => void;
   onJumpToStudySection?: () => void;
+  onJumpToEconomySection?: (section: 'chart' | 'vault' | 'cashout') => void;
 }
 
 export default function AppShell({
@@ -28,17 +34,22 @@ export default function AppShell({
   userDisplayName,
   userSubtitle,
   streakDays,
+  liveBglRateIdr = 0,
   incompleteTodayTasks,
   upcomingDeadlines,
   books,
   webModules,
   todayTasks,
+  vaultItems = [],
+  economyCategories = [],
   onOpenBook,
   onOpenActiveGrimoire,
+  onOpenLiveChart,
   onOpenWebModule,
   onQuickAddAction,
   onToggleTask,
   onJumpToStudySection,
+  onJumpToEconomySection,
 }: AppShellProps) {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -59,7 +70,7 @@ export default function AppShell({
 
   const ambientGlow = (() => {
     if (location.pathname === '/economy') {
-      return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(245,158,11,0.08),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(167,139,250,0.07),_transparent_55%)]';
+      return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.09),_transparent_50%),radial-gradient(ellipse_at_top_left,_rgba(190,242,100,0.06),_transparent_45%),radial-gradient(ellipse_at_bottom_center,_rgba(124,58,237,0.07),_transparent_50%)]';
     }
     if (location.pathname === '/coding') {
       return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(6,182,212,0.09),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(16,185,129,0.07),_transparent_55%)]';
@@ -78,17 +89,20 @@ export default function AppShell({
         userSubtitle={userSubtitle}
         hasActiveGrimoire={books.length > 0}
         onOpenActiveGrimoire={onOpenActiveGrimoire}
+        onOpenLiveChart={onOpenLiveChart}
       />
 
       <div className={`flex-1 min-w-0 flex flex-col min-h-screen relative ${ambientGlow}`}>
         <TopBar
           streakDays={streakDays}
+          liveBglRateIdr={liveBglRateIdr}
           incompleteTodayTasks={incompleteTodayTasks}
           upcomingDeadlines={upcomingDeadlines}
           onOpenMobileSidebar={() => setMobileOpen(true)}
           onOpenCommandPalette={() => setPaletteOpen(true)}
           onQuickAddAction={onQuickAddAction}
           onJumpToStudySection={onJumpToStudySection}
+          onJumpToEconomyChart={onOpenLiveChart}
         />
 
         <main className="flex-1 w-full px-4 sm:px-6 py-5 sm:py-6">{children}</main>
@@ -100,10 +114,13 @@ export default function AppShell({
         books={books}
         webModules={webModules}
         todayTasks={todayTasks}
+        vaultItems={vaultItems}
+        economyCategories={economyCategories}
         onOpenBook={onOpenBook}
         onOpenWebModule={onOpenWebModule}
         onQuickAddAction={onQuickAddAction}
         onToggleTask={onToggleTask}
+        onJumpToEconomySection={onJumpToEconomySection}
       />
     </div>
   );

@@ -23,6 +23,7 @@ interface SidebarProps {
   userSubtitle: string;
   hasActiveGrimoire: boolean;
   onOpenActiveGrimoire: () => void;
+  onOpenLiveChart: () => void;
 }
 
 export default function Sidebar({
@@ -34,6 +35,7 @@ export default function Sidebar({
   userSubtitle,
   hasActiveGrimoire,
   onOpenActiveGrimoire,
+  onOpenLiveChart,
 }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -145,32 +147,28 @@ export default function Sidebar({
                 )}
               </button>
 
-              {/* Economy Workspace (On Progress) */}
+              {/* Economy Workspace (ACTIVE Phase 2) */}
               <button
                 type="button"
                 onClick={() => handleNavigate('/economy')}
-                title={isCompact ? 'Economy Workspace (On Progress)' : undefined}
+                title={isCompact ? 'Economy Workspace' : undefined}
                 className={cn(
                   'w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold transition-all',
                   isCompact && 'justify-center px-0',
                   location.pathname === '/economy'
-                    ? 'bg-gradient-to-r from-amber-500/15 via-violet-500/10 to-transparent text-white border border-amber-500/35'
+                    ? 'bg-gradient-to-r from-emerald-500/20 via-lime-400/10 to-transparent text-white border border-emerald-400/40 shadow-[0_0_16px_rgba(16,185,129,0.16)]'
                     : 'text-slate-400 hover:text-slate-100 hover:bg-[#141926] border border-transparent'
                 )}
               >
                 <Briefcase
                   className={cn(
                     'w-4 h-4 shrink-0',
-                    location.pathname === '/economy' ? 'text-amber-400' : 'text-slate-400'
+                    location.pathname === '/economy' ? 'text-emerald-400' : 'text-slate-400'
                   )}
                 />
-                {!isCompact && (
-                  <>
-                    <span className="flex-1 text-left truncate">Economy Workspace</span>
-                    <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
-                      On Progress
-                    </span>
-                  </>
+                {!isCompact && <span className="flex-1 text-left truncate">Economy Workspace</span>}
+                {!isCompact && location.pathname === '/economy' && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981]" />
                 )}
               </button>
 
@@ -254,32 +252,24 @@ export default function Sidebar({
                 {!isCompact && <span className="flex-1 text-left truncate">Active Grimoire</span>}
               </button>
 
-              {/* Disabled: Live BGL/BLACK Chart */}
-              <div
-                className="relative"
-                onMouseEnter={() => setHoveredTooltip('chart')}
-                onMouseLeave={() => setHoveredTooltip(null)}
-              >
-                <button
-                  type="button"
-                  disabled
-                  title="Tersedia di Economy Phase 2"
-                  className={cn(
-                    'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 opacity-55 cursor-not-allowed',
-                    isCompact && 'justify-center px-0'
-                  )}
-                >
-                  <CandlestickChart className="w-4 h-4 shrink-0" />
-                  {!isCompact && (
-                    <span className="flex-1 text-left truncate">Live BGL/BLACK Chart</span>
-                  )}
-                </button>
-                {hoveredTooltip === 'chart' && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 z-50 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0B0E16] border border-[#262D3E] text-[11px] text-amber-300 shadow-obsidian pointer-events-none">
-                    Tersedia di Economy Phase 2
-                  </div>
+              {/* Enabled: Live BGL/BLACK Chart */}
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenLiveChart();
+                  onCloseMobile();
+                }}
+                title="Buka Live BGL/BLACK Trading Chart di Economy Workspace"
+                className={cn(
+                  'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-emerald-200/90 hover:text-emerald-200 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/25 transition-all',
+                  isCompact && 'justify-center px-0'
                 )}
-              </div>
+              >
+                <CandlestickChart className="w-4 h-4 shrink-0 text-emerald-400" />
+                {!isCompact && (
+                  <span className="flex-1 text-left truncate">Live BGL/BLACK Chart</span>
+                )}
+              </button>
 
               {/* Disabled: Bug Graveyard */}
               <div

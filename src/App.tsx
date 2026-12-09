@@ -17,6 +17,13 @@ import DocumentViewerModal from './components/study/DocumentViewerModal';
 import CreateWebModuleModal from './components/study/CreateWebModuleModal';
 import FullscreenWebReader from './components/study/FullscreenWebReader';
 import StudyWorkspacePage from './pages/StudyWorkspacePage';
+import EconomyWorkspacePage, {
+  type PendingEconomyCommand,
+} from './pages/EconomyWorkspacePage';
+import { q_eco_getLatestMarketPrices } from './services/economyMarketService';
+import { q_eco_listVaultItems } from './services/economyVaultService';
+import { q_eco_listCategories } from './services/economyCashflowService';
+import type { EconomyCategory, EconomyVaultItem } from './types/economy';
 
 import { PERSONAL_OWNER_ID } from './lib/supabase';
 import {
@@ -144,6 +151,15 @@ function PersonalCommandCenter() {
   const [seedingSample, setSeedingSample] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+  // Economy Shell Summary States (keeps TopBar, Sidebar & Cmd+K live across routes)
+  const [liveBglRateIdr, setLiveBglRateIdr] = useState(0);
+  const [vaultItemsSummary, setVaultItemsSummary] = useState<EconomyVaultItem[]>([]);
+  const [economyCategoriesSummary, setEconomyCategoriesSummary] = useState<
+    EconomyCategory[]
+  >([]);
+  const [pendingEconomyAction, setPendingEconomyAction] =
+    useState<PendingEconomyCommand | null>(null);
+
   // Section refs for smooth scroll / focus
   const taskInputRef = useRef<HTMLInputElement>(null);
   const plannerRef = useRef<HTMLDivElement>(null);
@@ -255,6 +271,15 @@ function PersonalCommandCenter() {
       refreshAnalytics(),
       refreshBooks(),
       refreshWebModules(),
+      q_eco_getLatestMarketPrices(userId)
+        .then((r) => setLiveBglRateIdr(r.bglRateIdr))
+        .catch(() => {}),
+      q_eco_listVaultItems(userId)
+        .then(setVaultItemsSummary)
+        .catch(() => {}),
+      q_eco_listCategories(userId)
+        .then(setEconomyCategoriesSummary)
+        .catch(() => {}),
     ]);
   }, [userId]);
 
@@ -487,8 +512,51 @@ function PersonalCommandCenter() {
       navigate('/study');
       setEditingWebModule(null);
       setWebModuleModalOpen(true);
+    } else if (
+      action === 'eco_income' ||
+      action === 'eco_expense' ||
+      action === 'eco_cashout' ||
+      action === 'eco_market_price' ||
+      action === 'eco_vault_item' ||
+      action === 'eco_goal'
+    ) {
+      setPendingEconomyAction({ type: action, nonce: Date.now() });
+      navigate('/economy');
     }
   };
+
+  const handleOpenLiveChart = () => {
+    setPendingEconomyAction({ type: 'jump_chart', nonce: Date.now() });
+    navigate('/economy');
+  };
+
+  const handleJumpToEconomySection = (section: 'chart' | 'vault' | 'cashout') => {
+    const mapped =
+      section === 'chart'
+        ? 'jump_chart'
+        : section === 'vault'
+        ? 'jump_vault'
+        : 'eco_cashout';
+    setPendingEconomyAction({ type: mapped, nonce: Date.now() });
+    navigate('/economy');
+  };
+
+  const handleConsumePendingEconomyAction = useCallback(() => {
+    setPendingEconomyAction(null);
+  }, []);
+
+  const handleEconomySummarySync = useCallback(
+    (summary: {
+      liveBglRateIdr: number;
+      vaultItems: EconomyVaultItem[];
+      categories: EconomyCategory[];
+    }) => {
+      setLiveBglRateIdr(summary.liveBglRateIdr);
+      setVaultItemsSummary(summary.vaultItems);
+      setEconomyCategoriesSummary(summary.categories);
+    },
+    []
+  );
 
   const handleLoadSampleData = async () => {
     setSeedingSample(true);
@@ -519,13 +587,17 @@ function PersonalCommandCenter() {
       userDisplayName={userDisplayName}
       userSubtitle={userSubtitle}
       streakDays={kpi.streakDays}
+      liveBglRateIdr={liveBglRateIdr}
       incompleteTodayTasks={incompleteTodayTasks}
       upcomingDeadlines={upcomingDeadlines}
       books={books}
       webModules={webModules}
       todayTasks={todayTasks}
+      vaultItems={vaultItemsSummary}
+      economyCategories={economyCategoriesSummary}
       onOpenBook={(book) => setActiveBook(book)}
       onOpenActiveGrimoire={handleOpenActiveGrimoire}
+      onOpenLiveChart={handleOpenLiveChart}
       onOpenWebModule={(mod) => {
         const group = groupWebModulesByCollection(webModules).find(
           (g) => g.collection_title === mod.collection_title
@@ -543,6 +615,7 @@ function PersonalCommandCenter() {
           plannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 60);
       }}
+      onJumpToEconomySection={handleJumpToEconomySection}
     >
       <Routes>
         <Route
@@ -601,7 +674,18 @@ function PersonalCommandCenter() {
             />
           }
         />
-        <Route path="/economy" element={<WorkspaceOnProgress workspace="economy" />} />
+        <Route
+          path="/economy"
+          element={
+            <EconomyWorkspacePage
+              userId={userId}
+              onNotify={notify}
+              pendingAction={pendingEconomyAction}
+              onConsumePendingAction={handleConsumePendingEconomyAction}
+              onSummarySync={handleEconomySummarySync}
+            />
+          }
+        />
         <Route path="/coding" element={<WorkspaceOnProgress workspace="coding" />} />
         <Route path="*" element={<Navigate to="/study" replace />} />
       </Routes>

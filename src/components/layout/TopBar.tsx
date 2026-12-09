@@ -12,29 +12,50 @@ import {
   Globe,
   Clock,
   AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Banknote,
+  TrendingUp,
+  PackagePlus,
+  Target,
 } from 'lucide-react';
+import { formatIDR } from '../../utils/economyMath';
 import type { StudyDailyTask, StudyWeeklyGoal } from '../../types/study';
 
-export type QuickAddAction = 'daily_task' | 'schedule' | 'book' | 'web_module';
+export type QuickAddAction =
+  | 'daily_task'
+  | 'schedule'
+  | 'book'
+  | 'web_module'
+  | 'eco_income'
+  | 'eco_expense'
+  | 'eco_cashout'
+  | 'eco_market_price'
+  | 'eco_vault_item'
+  | 'eco_goal';
 
 interface TopBarProps {
   streakDays: number;
+  liveBglRateIdr?: number;
   incompleteTodayTasks: StudyDailyTask[];
   upcomingDeadlines: StudyWeeklyGoal[];
   onOpenMobileSidebar: () => void;
   onOpenCommandPalette: () => void;
   onQuickAddAction: (action: QuickAddAction) => void;
   onJumpToStudySection?: () => void;
+  onJumpToEconomyChart?: () => void;
 }
 
 export default function TopBar({
   streakDays,
+  liveBglRateIdr = 0,
   incompleteTodayTasks,
   upcomingDeadlines,
   onOpenMobileSidebar,
   onOpenCommandPalette,
   onQuickAddAction,
   onJumpToStudySection,
+  onJumpToEconomyChart,
 }: TopBarProps) {
   const location = useLocation();
   const [bellOpen, setBellOpen] = useState(false);
@@ -55,12 +76,14 @@ export default function TopBar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const isEconomy = location.pathname === '/economy';
+
   const routeMeta = (() => {
-    if (location.pathname === '/economy') {
+    if (isEconomy) {
       return {
         breadcrumb: 'Economy Workspace',
-        title: 'Economy Terminal (Phase 2)',
-        accentClass: 'text-amber-400',
+        title: 'GTPS Vault & Digital Wallet',
+        accentClass: 'text-emerald-400',
       };
     }
     if (location.pathname === '/coding') {
@@ -112,14 +135,18 @@ export default function TopBar({
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-violet-400 transition-colors shrink-0" />
-          <span className="truncate">Search books, tasks, web modules...</span>
+          <span className="truncate">
+            {isEconomy
+              ? 'Cari item vault, kategori, atau aksi economy...'
+              : 'Search books, tasks, web modules...'}
+          </span>
         </div>
         <kbd className="px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-300 bg-[#141926] border border-[#262D3E] rounded-md shrink-0">
           Ctrl + K
         </kbd>
       </button>
 
-      {/* Right: Streak Pill + Notification Bell + Quick Add */}
+      {/* Right: Context Status Pill + Notification Bell + Quick Add */}
       <div className="flex items-center gap-2.5 shrink-0">
         {/* Mobile Search Icon */}
         <button
@@ -131,15 +158,29 @@ export default function TopBar({
           <Search className="w-4 h-4" />
         </button>
 
-        {/* Live Streak Pill */}
-        <div
-          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tabular-nums"
-          title="Consecutive days with >= 1 completed task or >= 15m focus session"
-        >
-          <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-          <span className="font-mono font-bold">{streakDays}</span>
-          <span>Hari Streak</span>
-        </div>
+        {/* Live Market Rate Pill on /economy, Live Streak Pill on /study */}
+        {isEconomy ? (
+          <button
+            type="button"
+            onClick={onJumpToEconomyChart}
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 text-xs font-semibold tabular-nums transition-colors"
+            title="Klik untuk lompat ke Live Market Trading Chart"
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-mono font-bold">
+              1 BGL = {liveBglRateIdr > 0 ? formatIDR(liveBglRateIdr) : 'Belum di-log'}
+            </span>
+          </button>
+        ) : (
+          <div
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tabular-nums"
+            title="Consecutive days with >= 1 completed task or >= 15m focus session"
+          >
+            <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span className="font-mono font-bold">{streakDays}</span>
+            <span>Hari Streak</span>
+          </div>
+        )}
 
         {/* Notification Bell Popover */}
         <div className="relative" ref={bellRef}>
@@ -219,8 +260,14 @@ export default function TopBar({
                             {t.title}
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-between">
-                            <span>{t.source === 'auto' ? 'AUTO • JADWAL MATKUL' : 'MANUAL • PR/TUGAS'}</span>
-                            {t.time_slot && <span className="font-mono">{t.time_slot}</span>}
+                            <span>
+                              {t.source === 'auto'
+                                ? 'AUTO • JADWAL MATKUL'
+                                : 'MANUAL • PR/TUGAS'}
+                            </span>
+                            {t.time_slot && (
+                              <span className="font-mono">{t.time_slot}</span>
+                            )}
                           </div>
                         </button>
                       ))}
@@ -252,54 +299,128 @@ export default function TopBar({
           {quickAddOpen && (
             <div className="absolute right-0 mt-2 w-64 obsidian-card p-2 z-50 shadow-obsidian border border-[#262D3E]">
               <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Aksi Cepat Study Workspace
+                {isEconomy
+                  ? 'Aksi Cepat Economy Workspace'
+                  : 'Aksi Cepat Study Workspace'}
               </div>
-              <div className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickAddOpen(false);
-                    onQuickAddAction('daily_task');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
-                >
-                  <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Tambah Target Harian</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickAddOpen(false);
-                    onQuickAddAction('schedule');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-violet-300 transition-colors text-left"
-                >
-                  <CalendarPlus className="w-4 h-4 text-violet-400 shrink-0" />
-                  <span>Atur Jadwal Matkul</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickAddOpen(false);
-                    onQuickAddAction('book');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-amber-300 transition-colors text-left"
-                >
-                  <BookPlus className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Buat Buku Grimoire</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickAddOpen(false);
-                    onQuickAddAction('web_module');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-cyan-300 transition-colors text-left"
-                >
-                  <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span>Tambah Web Modul</span>
-                </button>
-              </div>
+
+              {isEconomy ? (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_income');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
+                  >
+                    <ArrowDownLeft className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>+ Uang Masuk</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_expense');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-rose-300 transition-colors text-left"
+                  >
+                    <ArrowUpRight className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>- Uang Keluar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_cashout');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-cyan-300 transition-colors text-left"
+                  >
+                    <Banknote className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Cairkan ke IDR (Cash-Out)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_market_price');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-amber-300 transition-colors text-left"
+                  >
+                    <TrendingUp className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Update Market Price</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_vault_item');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-violet-300 transition-colors text-left"
+                  >
+                    <PackagePlus className="w-4 h-4 text-violet-400 shrink-0" />
+                    <span>+ Tambah Aset Vault</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('eco_goal');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
+                  >
+                    <Target className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>+ Tambah Target Ekonomi</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('daily_task');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
+                  >
+                    <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Tambah Target Harian</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('schedule');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-violet-300 transition-colors text-left"
+                  >
+                    <CalendarPlus className="w-4 h-4 text-violet-400 shrink-0" />
+                    <span>Atur Jadwal Matkul</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('book');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-amber-300 transition-colors text-left"
+                  >
+                    <BookPlus className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Buat Buku Grimoire</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('web_module');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-cyan-300 transition-colors text-left"
+                  >
+                    <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Tambah Web Modul</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

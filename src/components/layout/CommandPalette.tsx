@@ -8,17 +8,29 @@ import {
   PlusCircle,
   Compass,
   CornerDownLeft,
+  Package,
+  Tag,
   X,
 } from 'lucide-react';
+import { formatBglNumber } from '../../utils/economyMath';
 import type { GrimoireBook, StudyDailyTask, StudyWebModule } from '../../types/study';
+import type { EconomyCategory, EconomyVaultItem } from '../../types/economy';
 import type { QuickAddAction } from './TopBar';
 
 interface PaletteItem {
   id: string;
-  group: 'Aksi Cepat' | 'Buku Grimoire' | 'Web Modul' | 'Tugas Hari Ini' | 'Navigasi';
+  group:
+    | 'Aksi Cepat Study'
+    | 'Aksi Cepat Economy'
+    | 'Buku Grimoire'
+    | 'Web Modul'
+    | 'Vault Aset'
+    | 'Kategori Ekonomi'
+    | 'Tugas Hari Ini'
+    | 'Navigasi';
   title: string;
   subtitle?: string;
-  icon: 'action' | 'book' | 'module' | 'task' | 'nav';
+  icon: 'action' | 'book' | 'module' | 'task' | 'nav' | 'vault' | 'category';
   onSelect: () => void;
 }
 
@@ -28,10 +40,13 @@ interface CommandPaletteProps {
   books: GrimoireBook[];
   webModules: StudyWebModule[];
   todayTasks: StudyDailyTask[];
+  vaultItems?: EconomyVaultItem[];
+  economyCategories?: EconomyCategory[];
   onOpenBook: (book: GrimoireBook) => void;
   onOpenWebModule: (mod: StudyWebModule) => void;
   onQuickAddAction: (action: QuickAddAction) => void;
   onToggleTask: (task: StudyDailyTask) => void;
+  onJumpToEconomySection?: (section: 'chart' | 'vault' | 'cashout') => void;
 }
 
 export default function CommandPalette({
@@ -40,10 +55,13 @@ export default function CommandPalette({
   books,
   webModules,
   todayTasks,
+  vaultItems = [],
+  economyCategories = [],
   onOpenBook,
   onOpenWebModule,
   onQuickAddAction,
   onToggleTask,
+  onJumpToEconomySection,
 }: CommandPaletteProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -60,9 +78,59 @@ export default function CommandPalette({
 
   const allItems = useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = [
+      // Economy Quick Actions
+      {
+        id: 'eco-act-income',
+        group: 'Aksi Cepat Economy',
+        title: 'Catat Uang Masuk (+ Income)',
+        subtitle: 'Tambah pemasukan ke GTPS Liquid atau Bank IDR',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_income'),
+      },
+      {
+        id: 'eco-act-expense',
+        group: 'Aksi Cepat Economy',
+        title: 'Catat Uang Keluar (- Expense)',
+        subtitle: 'Catat pengeluaran dari GTPS Liquid atau Bank IDR',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_expense'),
+      },
+      {
+        id: 'eco-act-cashout',
+        group: 'Aksi Cepat Economy',
+        title: 'Cairkan ke IDR (Cash-Out Bridge)',
+        subtitle: 'Transfer internal BGL/BLACK ke Bank IDR anti double-count',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_cashout'),
+      },
+      {
+        id: 'eco-act-rate',
+        group: 'Aksi Cepat Economy',
+        title: 'Update Market Price (BGL / BLACK)',
+        subtitle: 'Catat harga pasar terbaru ke log Trading Chart',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_market_price'),
+      },
+      {
+        id: 'eco-act-vault',
+        group: 'Aksi Cepat Economy',
+        title: 'Tambah Aset Vault Baru',
+        subtitle: 'Simpan item GTPS bernilai tinggi ke inventory HOLD',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_vault_item'),
+      },
+      {
+        id: 'eco-act-goal',
+        group: 'Aksi Cepat Economy',
+        title: 'Tambah Target Ekonomi Realtime',
+        subtitle: 'Buat target kekayaan terhubung ke saldo database',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('eco_goal'),
+      },
+      // Study Quick Actions
       {
         id: 'act-task',
-        group: 'Aksi Cepat',
+        group: 'Aksi Cepat Study',
         title: 'Tambah Target Harian',
         subtitle: 'Buat tugas manual baru pada tanggal terpilih',
         icon: 'action',
@@ -70,7 +138,7 @@ export default function CommandPalette({
       },
       {
         id: 'act-sched',
-        group: 'Aksi Cepat',
+        group: 'Aksi Cepat Study',
         title: 'Atur Jadwal Matkul Mingguan',
         subtitle: 'Kelola template auto-generator jadwal kuliah',
         icon: 'action',
@@ -78,7 +146,7 @@ export default function CommandPalette({
       },
       {
         id: 'act-book',
-        group: 'Aksi Cepat',
+        group: 'Aksi Cepat Study',
         title: 'Buat Buku Grimoire Baru',
         subtitle: 'Tambahkan grimoire sampul kulit baru ke rak oak',
         icon: 'action',
@@ -86,12 +154,13 @@ export default function CommandPalette({
       },
       {
         id: 'act-web',
-        group: 'Aksi Cepat',
+        group: 'Aksi Cepat Study',
         title: 'Tambah Web Modul Hybrid',
         subtitle: 'Paste HTML interaktif Gemini atau Embed URL GitHub Pages',
         icon: 'action',
         onSelect: () => onQuickAddAction('web_module'),
       },
+      // Navigation
       {
         id: 'nav-study',
         group: 'Navigasi',
@@ -104,9 +173,20 @@ export default function CommandPalette({
         id: 'nav-eco',
         group: 'Navigasi',
         title: 'Economy Workspace (/economy)',
-        subtitle: 'On Progress — Phase 2 Preview',
+        subtitle: 'GTPS Vault & Digital Wallet — Phase 2',
         icon: 'nav',
         onSelect: () => navigate('/economy'),
+      },
+      {
+        id: 'nav-eco-chart',
+        group: 'Navigasi',
+        title: 'Live BGL/BLACK Trading Chart',
+        subtitle: 'Terminal Candlestick & Area di Economy Workspace',
+        icon: 'nav',
+        onSelect: () => {
+          navigate('/economy');
+          onJumpToEconomySection?.('chart');
+        },
       },
       {
         id: 'nav-code',
@@ -118,12 +198,39 @@ export default function CommandPalette({
       },
     ];
 
+    for (const item of vaultItems) {
+      items.push({
+        id: `vault-${item.id}`,
+        group: 'Vault Aset',
+        title: `${item.item_name} (${item.quantity}x)`,
+        subtitle: `${item.status} • Valuasi ${formatBglNumber(item.current_price_bgl)} BGL/unit`,
+        icon: 'vault',
+        onSelect: () => {
+          navigate('/economy');
+          onJumpToEconomySection?.('vault');
+        },
+      });
+    }
+
+    for (const cat of economyCategories) {
+      items.push({
+        id: `cat-${cat.id}`,
+        group: 'Kategori Ekonomi',
+        title: cat.name,
+        subtitle: `Kategori ${cat.type} • Economy Workspace`,
+        icon: 'category',
+        onSelect: () =>
+          onQuickAddAction(cat.type === 'INCOME' ? 'eco_income' : 'eco_expense'),
+      });
+    }
+
     for (const book of books) {
       items.push({
         id: `book-${book.id}`,
         group: 'Buku Grimoire',
         title: `${book.volume_label} — ${book.title}`,
-        subtitle: book.topic_subtitle || `${book.page_count || 0} Halaman • Book & Quill GUI`,
+        subtitle:
+          book.topic_subtitle || `${book.page_count || 0} Halaman • Book & Quill GUI`,
         icon: 'book',
         onSelect: () => {
           navigate('/study');
@@ -137,7 +244,9 @@ export default function CommandPalette({
         id: `mod-${mod.id}`,
         group: 'Web Modul',
         title: `P${mod.meeting_number}: ${mod.meeting_title}`,
-        subtitle: `${mod.collection_title} (${mod.source_type === 'raw_html' ? 'RAW HTML' : 'EMBED URL'})`,
+        subtitle: `${mod.collection_title} (${
+          mod.source_type === 'raw_html' ? 'RAW HTML' : 'EMBED URL'
+        })`,
         icon: 'module',
         onSelect: () => {
           navigate('/study');
@@ -151,7 +260,9 @@ export default function CommandPalette({
         id: `task-${task.id}`,
         group: 'Tugas Hari Ini',
         title: task.title,
-        subtitle: `${task.is_completed ? 'Selesai' : 'Belum selesai'} • ${task.source.toUpperCase()}`,
+        subtitle: `${
+          task.is_completed ? 'Selesai' : 'Belum selesai'
+        } • ${task.source.toUpperCase()}`,
         icon: 'task',
         onSelect: () => {
           navigate('/study');
@@ -161,11 +272,23 @@ export default function CommandPalette({
     }
 
     return items;
-  }, [books, webModules, todayTasks, navigate, onOpenBook, onOpenWebModule, onQuickAddAction, onToggleTask]);
+  }, [
+    books,
+    webModules,
+    todayTasks,
+    vaultItems,
+    economyCategories,
+    navigate,
+    onOpenBook,
+    onOpenWebModule,
+    onQuickAddAction,
+    onToggleTask,
+    onJumpToEconomySection,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return allItems.slice(0, 14);
+    if (!q) return allItems.slice(0, 16);
     return allItems.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
@@ -186,11 +309,15 @@ export default function CommandPalette({
         onClose();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+        setActiveIndex((prev) =>
+          filtered.length > 0 ? (prev + 1) % filtered.length : 0
+        );
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((prev) =>
-          filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
+          filtered.length > 0
+            ? (prev - 1 + filtered.length) % filtered.length
+            : 0
         );
       } else if (e.key === 'Enter' && filtered[activeIndex]) {
         e.preventDefault();
@@ -212,6 +339,10 @@ export default function CommandPalette({
         return <Globe className="w-4 h-4 text-cyan-400 shrink-0" />;
       case 'task':
         return <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />;
+      case 'vault':
+        return <Package className="w-4 h-4 text-violet-400 shrink-0" />;
+      case 'category':
+        return <Tag className="w-4 h-4 text-emerald-400 shrink-0" />;
       case 'action':
         return <PlusCircle className="w-4 h-4 text-violet-400 shrink-0" />;
       default:
@@ -231,7 +362,7 @@ export default function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari buku Grimoire, web modul, tugas hari ini, atau aksi cepat..."
+            placeholder="Cari buku, vault item, kategori ekonomi, web modul, atau aksi cepat..."
             className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
           <button
@@ -273,7 +404,9 @@ export default function CommandPalette({
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">{item.title}</div>
                       {item.subtitle && (
-                        <div className="text-[11px] text-slate-400 truncate">{item.subtitle}</div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          {item.subtitle}
+                        </div>
                       )}
                     </div>
                   </div>
