@@ -6,9 +6,7 @@ import {
   Navigate,
   useNavigate,
 } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import LoginGate from './components/auth/LoginGate';
 import AppShell from './components/layout/AppShell';
 import WorkspaceOnProgress from './components/layout/WorkspaceOnProgress';
 import type { QuickAddAction } from './components/layout/TopBar';
@@ -20,11 +18,7 @@ import CreateWebModuleModal from './components/study/CreateWebModuleModal';
 import FullscreenWebReader from './components/study/FullscreenWebReader';
 import StudyWorkspacePage from './pages/StudyWorkspacePage';
 
-import {
-  getCurrentSession,
-  onAuthStateChange,
-  signOut,
-} from './services/authService';
+import { PERSONAL_OWNER_ID } from './lib/supabase';
 import {
   q_getCourseSchedules,
   q_upsertCourseSchedule,
@@ -78,11 +72,10 @@ import type {
   WeeklyProgressSummary,
 } from './types/study';
 
-function AuthenticatedOS({ session }: { session: Session }) {
-  const userId = session.user.id;
-  const userEmail = session.user.email || 'user@aeux.os';
-  const userDisplayName =
-    (session.user.user_metadata?.full_name as string | undefined) || 'Rafie Armansyah';
+function PersonalCommandCenter() {
+  const userId = PERSONAL_OWNER_ID;
+  const userDisplayName = 'Rafie Armansyah';
+  const userSubtitle = 'Personal Dev Workspace';
 
   const navigate = useNavigate();
 
@@ -524,7 +517,7 @@ function AuthenticatedOS({ session }: { session: Session }) {
   return (
     <AppShell
       userDisplayName={userDisplayName}
-      userEmail={userEmail}
+      userSubtitle={userSubtitle}
       streakDays={kpi.streakDays}
       incompleteTodayTasks={incompleteTodayTasks}
       upcomingDeadlines={upcomingDeadlines}
@@ -550,7 +543,6 @@ function AuthenticatedOS({ session }: { session: Session }) {
           plannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 60);
       }}
-      onSignOut={() => void signOut()}
     >
       <Routes>
         <Route
@@ -707,53 +699,9 @@ function AuthenticatedOS({ session }: { session: Session }) {
 }
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-
-    void getCurrentSession()
-      .then((sess) => {
-        if (mounted) setSession(sess);
-      })
-      .catch(() => {
-        if (mounted) setSession(null);
-      })
-      .finally(() => {
-        if (mounted) setAuthReady(true);
-      });
-
-    const {
-      data: { subscription },
-    } = onAuthStateChange((_event, nextSession) => {
-      if (mounted) {
-        setSession(nextSession);
-        setAuthReady(true);
-      }
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  if (!authReady) {
-    return (
-      <div className="min-h-screen w-full bg-[#07090E] flex items-center justify-center text-slate-300 text-xs font-mono">
-        Inisialisasi AEUX OS...
-      </div>
-    );
-  }
-
-  if (!session) {
-    return <LoginGate />;
-  }
-
   return (
     <BrowserRouter>
-      <AuthenticatedOS session={session} />
+      <PersonalCommandCenter />
     </BrowserRouter>
   );
 }

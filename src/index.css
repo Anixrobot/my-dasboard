@@ -220,3 +220,64 @@
   background: rgba(120, 83, 35, 0.14);
   font-weight: 700;
 }
+
+/* Clean typography for client-side converted DOCX documents */
+.docx-content h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.75rem;
+}
+
+.docx-content h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.docx-content h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #334155;
+  margin: 1rem 0 0.4rem;
+}
+
+.docx-content p {
+  font-size: 0.9375rem;
+  margin-bottom: 0.75rem;
+  color: #1e293b;
+}
+
+.docx-content ul,
+.docx-content ol {
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.docx-content ul {
+  list-style-type: disc;
+}
+
+.docx-content ol {
+  list-style-type: decimal;
+}
+
+.docx-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.docx-content th,
+.docx-content td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.docx-content th {
+  background-color: #f1f5f9;
+  font-weight: 700;
+}

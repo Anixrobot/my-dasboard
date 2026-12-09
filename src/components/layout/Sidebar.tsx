@@ -8,7 +8,6 @@ import {
   BookMarked,
   CandlestickChart,
   Bug,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -21,10 +20,9 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   userDisplayName: string;
-  userEmail: string;
+  userSubtitle: string;
   hasActiveGrimoire: boolean;
   onOpenActiveGrimoire: () => void;
-  onSignOut: () => void;
 }
 
 export default function Sidebar({
@@ -33,10 +31,9 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
   userDisplayName,
-  userEmail,
+  userSubtitle,
   hasActiveGrimoire,
   onOpenActiveGrimoire,
-  onSignOut,
 }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -333,18 +330,9 @@ export default function Sidebar({
                 <div className="text-[10px] text-emerald-400 font-medium truncate">
                   Online • Informatics
                 </div>
-                <div className="text-[9px] text-slate-500 truncate">{userEmail}</div>
+                <div className="text-[9px] text-slate-500 truncate">{userSubtitle}</div>
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={onSignOut}
-              title="Keluar (Sign Out)"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </div>

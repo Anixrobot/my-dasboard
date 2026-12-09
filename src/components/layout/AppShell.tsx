@@ -8,7 +8,7 @@ import type { GrimoireBook, StudyDailyTask, StudyWebModule, StudyWeeklyGoal } fr
 interface AppShellProps {
   children: React.ReactNode;
   userDisplayName: string;
-  userEmail: string;
+  userSubtitle: string;
   streakDays: number;
   incompleteTodayTasks: StudyDailyTask[];
   upcomingDeadlines: StudyWeeklyGoal[];
@@ -21,13 +21,12 @@ interface AppShellProps {
   onQuickAddAction: (action: QuickAddAction) => void;
   onToggleTask: (task: StudyDailyTask) => void;
   onJumpToStudySection?: () => void;
-  onSignOut: () => void;
 }
 
 export default function AppShell({
   children,
   userDisplayName,
-  userEmail,
+  userSubtitle,
   streakDays,
   incompleteTodayTasks,
   upcomingDeadlines,
@@ -40,7 +39,6 @@ export default function AppShell({
   onQuickAddAction,
   onToggleTask,
   onJumpToStudySection,
-  onSignOut,
 }: AppShellProps) {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -77,10 +75,9 @@ export default function AppShell({
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         userDisplayName={userDisplayName}
-        userEmail={userEmail}
+        userSubtitle={userSubtitle}
         hasActiveGrimoire={books.length > 0}
         onOpenActiveGrimoire={onOpenActiveGrimoire}
-        onSignOut={onSignOut}
       />
 
       <div className={`flex-1 min-w-0 flex flex-col min-h-screen relative ${ambientGlow}`}>

@@ -154,7 +154,7 @@ export default function DocumentViewerModal({
           ) : attachment.file_type === 'docx' && docxHtml !== null ? (
             <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-[#0B0E16]">
               <article
-                className="max-w-3xl mx-auto bg-white text-slate-900 rounded-2xl p-8 sm:p-10 shadow-2xl prose prose-sm sm:prose max-w-none leading-relaxed"
+                className="max-w-3xl mx-auto bg-white text-slate-900 rounded-2xl p-8 sm:p-10 shadow-2xl leading-relaxed docx-content"
                 dangerouslySetInnerHTML={{ __html: docxHtml }}
               />
             </div>

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- AEUX OS — PHASE 1: GLOBAL SHELL + STUDY WORKSPACE
--- Complete, Idempotent Supabase SQL Editor Migration Script
+-- Complete, Idempotent Supabase SQL Editor Migration Script (Single-Owner Dev Mode)
 -- Generated 1:1 from src/types/study.ts & src/services/*.ts
 -- ============================================================================
 
@@ -41,13 +41,14 @@ END;
 $$;
 
 -- ============================================================================
--- STEP 3 — CREATE ALL 8 PHASE 1 STUDY TABLES
+-- STEP 3 — CREATE ALL 8 PHASE 1 STUDY TABLES (Single-Owner Friendly)
+-- Default user_id: '00000000-0000-4000-8000-000000000001'
 -- ============================================================================
 
 -- 1. Recurring Weekly Course Schedule Templates
 CREATE TABLE IF NOT EXISTS public.study_course_schedules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   course_name text NOT NULL,
   course_code text,
   day_of_week smallint NOT NULL CHECK (day_of_week >= 0 AND day_of_week <= 6),
@@ -63,7 +64,7 @@ CREATE TABLE IF NOT EXISTS public.study_course_schedules (
 -- 2. Daily Tasks (Combined Auto-Generated Schedules + Manual PR/Tugas)
 CREATE TABLE IF NOT EXISTS public.study_daily_tasks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   task_date date NOT NULL,
   schedule_id uuid REFERENCES public.study_course_schedules(id) ON DELETE SET NULL,
   title text NOT NULL,
@@ -79,7 +80,7 @@ CREATE TABLE IF NOT EXISTS public.study_daily_tasks (
 -- 3. Standalone Weekly Goals & Deadlines
 CREATE TABLE IF NOT EXISTS public.study_weekly_goals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   week_start date NOT NULL,
   title text NOT NULL,
   course_name text,
@@ -93,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.study_weekly_goals (
 -- 4. Focus Session Timer Logs (KPIs, Streak & Analytics)
 CREATE TABLE IF NOT EXISTS public.study_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   subject text NOT NULL,
   duration_minutes integer NOT NULL CHECK (duration_minutes > 0),
   session_date date NOT NULL DEFAULT CURRENT_DATE,
@@ -106,7 +107,7 @@ CREATE TABLE IF NOT EXISTS public.study_sessions (
 -- 5. Grimoire Books (Minecraft-Inspired Bookshelf)
 CREATE TABLE IF NOT EXISTS public.grimoire_books (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   volume_label text NOT NULL DEFAULT 'VOL. I',
   title text NOT NULL,
   topic_subtitle text,
@@ -119,7 +120,7 @@ CREATE TABLE IF NOT EXISTS public.grimoire_books (
 -- 6. Grimoire Markdown Pages (Book & Quill Auto-Save)
 CREATE TABLE IF NOT EXISTS public.grimoire_pages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   book_id uuid NOT NULL REFERENCES public.grimoire_books(id) ON DELETE CASCADE,
   page_number integer NOT NULL CHECK (page_number >= 1),
   chapter_title text NOT NULL DEFAULT 'Halaman Baru',
@@ -131,7 +132,7 @@ CREATE TABLE IF NOT EXISTS public.grimoire_pages (
 -- 7. Grimoire Private File Attachments (.pdf / .docx)
 CREATE TABLE IF NOT EXISTS public.grimoire_attachments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   book_id uuid NOT NULL REFERENCES public.grimoire_books(id) ON DELETE CASCADE,
   file_name text NOT NULL,
   file_type text NOT NULL CHECK (file_type IN ('pdf', 'docx')),
@@ -143,7 +144,7 @@ CREATE TABLE IF NOT EXISTS public.grimoire_attachments (
 -- 8. Hybrid Web Modules (Raw HTML & Embed URL per Pertemuan)
 CREATE TABLE IF NOT EXISTS public.study_web_modules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   course_name text NOT NULL,
   collection_title text NOT NULL,
   description text,
@@ -156,6 +157,44 @@ CREATE TABLE IF NOT EXISTS public.study_web_modules (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- If tables existed from an earlier run with auth.users FK or auth.uid() default, update them safely
+DO $$
+DECLARE
+  fk RECORD;
+  tbl text;
+  target_tables text[] := ARRAY[
+    'study_course_schedules',
+    'study_daily_tasks',
+    'study_weekly_goals',
+    'study_sessions',
+    'grimoire_books',
+    'grimoire_pages',
+    'grimoire_attachments',
+    'study_web_modules'
+  ];
+BEGIN
+  FOR fk IN (
+    SELECT con.conname, rel.relname
+    FROM pg_constraint con
+    JOIN pg_class rel ON rel.oid = con.conrelid
+    JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+    WHERE nsp.nspname = 'public'
+      AND con.contype = 'f'
+      AND con.confrelid = 'auth.users'::regclass
+      AND rel.relname = ANY(target_tables)
+  ) LOOP
+    EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT IF EXISTS %I;', fk.relname, fk.conname);
+  END LOOP;
+
+  FOREACH tbl IN ARRAY target_tables LOOP
+    EXECUTE format(
+      'ALTER TABLE public.%I ALTER COLUMN user_id SET DEFAULT %L::uuid;',
+      tbl,
+      '00000000-0000-4000-8000-000000000001'
+    );
+  END LOOP;
+END $$;
 
 -- Attach updated_at triggers cleanly (idempotent)
 DROP TRIGGER IF EXISTS trg_study_course_schedules_updated_at ON public.study_course_schedules;
@@ -191,8 +230,6 @@ CREATE TRIGGER trg_study_web_modules_updated_at
 -- ============================================================================
 -- STEP 4 — INDEXES & ANTI-DUPLICATE CONSTRAINTS
 -- ============================================================================
-
--- Prevent duplicate auto-generated daily tasks for the same user, date & schedule
 CREATE UNIQUE INDEX IF NOT EXISTS uq_study_daily_tasks_auto_schedule
   ON public.study_daily_tasks (user_id, task_date, schedule_id)
   WHERE schedule_id IS NOT NULL;
@@ -222,7 +259,7 @@ CREATE INDEX IF NOT EXISTS idx_study_web_modules_user_group
   ON public.study_web_modules (user_id, course_name, collection_title, meeting_number);
 
 -- ============================================================================
--- STEP 5 — STRICT ROW LEVEL SECURITY (RLS) ON ALL 8 TABLES
+-- STEP 5 — STRICT RLS ON ALL 8 TABLES (Single-Owner Dev + Auth Owner)
 -- ============================================================================
 ALTER TABLE public.study_course_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.study_daily_tasks ENABLE ROW LEVEL SECURITY;
@@ -237,65 +274,113 @@ DROP POLICY IF EXISTS "study_course_schedules_owner_all" ON public.study_course_
 CREATE POLICY "study_course_schedules_owner_all"
   ON public.study_course_schedules
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "study_daily_tasks_owner_all" ON public.study_daily_tasks;
 CREATE POLICY "study_daily_tasks_owner_all"
   ON public.study_daily_tasks
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "study_weekly_goals_owner_all" ON public.study_weekly_goals;
 CREATE POLICY "study_weekly_goals_owner_all"
   ON public.study_weekly_goals
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "study_sessions_owner_all" ON public.study_sessions;
 CREATE POLICY "study_sessions_owner_all"
   ON public.study_sessions
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "grimoire_books_owner_all" ON public.grimoire_books;
 CREATE POLICY "grimoire_books_owner_all"
   ON public.grimoire_books
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "grimoire_pages_owner_all" ON public.grimoire_pages;
 CREATE POLICY "grimoire_pages_owner_all"
   ON public.grimoire_pages
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "grimoire_attachments_owner_all" ON public.grimoire_attachments;
 CREATE POLICY "grimoire_attachments_owner_all"
   ON public.grimoire_attachments
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 DROP POLICY IF EXISTS "study_web_modules_owner_all" ON public.study_web_modules;
 CREATE POLICY "study_web_modules_owner_all"
   ON public.study_web_modules
   FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  USING (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  )
+  WITH CHECK (
+    auth.uid() = user_id
+    OR (auth.uid() IS NULL AND user_id = '00000000-0000-4000-8000-000000000001'::uuid)
+  );
 
 -- ============================================================================
 -- STEP 6 — PRIVATE STORAGE BUCKET (grimoire-files) & OWNER POLICIES
@@ -325,44 +410,59 @@ DROP POLICY IF EXISTS "grimoire_files_owner_select" ON storage.objects;
 CREATE POLICY "grimoire_files_owner_select"
   ON storage.objects
   FOR SELECT
-  TO authenticated
+  TO anon, authenticated
   USING (
     bucket_id = 'grimoire-files'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR (auth.uid() IS NULL AND (storage.foldername(name))[1] = '00000000-0000-4000-8000-000000000001')
+    )
   );
 
 DROP POLICY IF EXISTS "grimoire_files_owner_insert" ON storage.objects;
 CREATE POLICY "grimoire_files_owner_insert"
   ON storage.objects
   FOR INSERT
-  TO authenticated
+  TO anon, authenticated
   WITH CHECK (
     bucket_id = 'grimoire-files'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR (auth.uid() IS NULL AND (storage.foldername(name))[1] = '00000000-0000-4000-8000-000000000001')
+    )
   );
 
 DROP POLICY IF EXISTS "grimoire_files_owner_update" ON storage.objects;
 CREATE POLICY "grimoire_files_owner_update"
   ON storage.objects
   FOR UPDATE
-  TO authenticated
+  TO anon, authenticated
   USING (
     bucket_id = 'grimoire-files'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR (auth.uid() IS NULL AND (storage.foldername(name))[1] = '00000000-0000-4000-8000-000000000001')
+    )
   )
   WITH CHECK (
     bucket_id = 'grimoire-files'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR (auth.uid() IS NULL AND (storage.foldername(name))[1] = '00000000-0000-4000-8000-000000000001')
+    )
   );
 
 DROP POLICY IF EXISTS "grimoire_files_owner_delete" ON storage.objects;
 CREATE POLICY "grimoire_files_owner_delete"
   ON storage.objects
   FOR DELETE
-  TO authenticated
+  TO anon, authenticated
   USING (
     bucket_id = 'grimoire-files'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR (auth.uid() IS NULL AND (storage.foldername(name))[1] = '00000000-0000-4000-8000-000000000001')
+    )
   );
 
 -- ============================================================================
