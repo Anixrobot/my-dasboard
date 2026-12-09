@@ -8,62 +8,46 @@ export default {
   theme: {
     extend: {
       colors: {
-        shell: {
-          bg: "#0d2e2b",
-          dark: "#08201e",
-          cardDark: "#0a2321",
+        obsidian: {
+          bg: "#07090E",
+          card: "#0F131C",
+          cardElevated: "#141926",
+          input: "#0B0E16",
+          border: "#262D3E",
+          borderSubtle: "#1E2536",
         },
-        canvas: {
-          bg: "#f4f7f5",
+        neon: {
+          emerald: "#10B981",
+          violet: "#A78BFA",
+          sapphire: "#7C3AED",
+          cyan: "#06B6D4",
+          indigo: "#818CF8",
+          gold: "#F59E0B",
         },
-        card: {
-          white: "#ffffff",
-          mint: "#e6f4ed",
-          botanical: "#134e48",
+        grimoire: {
+          oak: "#1A110B",
+          leather: "#1B120C",
+          parchment: "#F5EBD6",
+          parchmentEdge: "#EFE2C6",
+          ink: "#1C1917",
+          inkMuted: "#57534E",
+          code: "#0B0E14",
         },
-        emerald: {
-          500: "#22c55e",
-          600: "#16a34a",
-        },
-        mint: {
-          accent: "#4ade80",
-          card: "#e6f4ed",
-        },
-        coral: {
-          500: "#ea580c",
-          600: "#f97316",
-        },
-        parchment: {
-          bg: "#f7efd8",
-          edge: "#eadbb6",
-        },
-        wood: {
-          frame: "#5c3317",
-          bevel: "#3d200c",
-        },
-        lock: {
-          dl: "#0ea5e9",
-          bgl: "#2563eb",
-          black: "#1e293b",
-          gold: "#f59e0b",
-        },
-        book: {
-          goldTrim: "#ebd178",
-          goldBorder: "#9a7b2c",
-          darkBrown: "#745612",
-        }
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
-        pixel: ['"Press Start 2P"', 'monospace'],
+        sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', "monospace"],
+        pixel: ['"Press Start 2P"', "monospace"],
       },
       boxShadow: {
-        'bento': '0 2px 12px -2px rgba(13, 46, 43, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04)',
-        'bento-hover': '0 8px 24px -4px rgba(13, 46, 43, 0.12), 0 2px 6px 0 rgba(0, 0, 0, 0.06)',
-        'book-3d': '0 14px 28px rgba(0,0,0,0.4), 0 10px 10px rgba(0,0,0,0.3)',
-      }
+        obsidian: "0 8px 32px rgba(0, 0, 0, 0.45)",
+        "glow-emerald": "0 0 24px rgba(16, 185, 129, 0.25)",
+        "glow-violet": "0 0 24px rgba(124, 58, 237, 0.32)",
+        "glow-cyan": "0 0 24px rgba(6, 182, 212, 0.28)",
+        "glow-gold": "0 0 28px rgba(245, 158, 11, 0.22)",
+        "book-lantern": "0 0 60px rgba(245, 158, 11, 0.16)",
+      },
     },
   },
   plugins: [],
-}
+};

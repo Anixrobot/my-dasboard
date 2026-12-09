@@ -1,0 +1,309 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import {
+  Search,
+  Bell,
+  Plus,
+  Flame,
+  Menu,
+  CalendarPlus,
+  CheckSquare,
+  BookPlus,
+  Globe,
+  Clock,
+  AlertTriangle,
+} from 'lucide-react';
+import type { StudyDailyTask, StudyWeeklyGoal } from '../../types/study';
+
+export type QuickAddAction = 'daily_task' | 'schedule' | 'book' | 'web_module';
+
+interface TopBarProps {
+  streakDays: number;
+  incompleteTodayTasks: StudyDailyTask[];
+  upcomingDeadlines: StudyWeeklyGoal[];
+  onOpenMobileSidebar: () => void;
+  onOpenCommandPalette: () => void;
+  onQuickAddAction: (action: QuickAddAction) => void;
+  onJumpToStudySection?: () => void;
+}
+
+export default function TopBar({
+  streakDays,
+  incompleteTodayTasks,
+  upcomingDeadlines,
+  onOpenMobileSidebar,
+  onOpenCommandPalette,
+  onQuickAddAction,
+  onJumpToStudySection,
+}: TopBarProps) {
+  const location = useLocation();
+  const [bellOpen, setBellOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const quickAddRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
+      }
+      if (quickAddRef.current && !quickAddRef.current.contains(e.target as Node)) {
+        setQuickAddOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const routeMeta = (() => {
+    if (location.pathname === '/economy') {
+      return {
+        breadcrumb: 'Economy Workspace',
+        title: 'Economy Terminal (Phase 2)',
+        accentClass: 'text-amber-400',
+      };
+    }
+    if (location.pathname === '/coding') {
+      return {
+        breadcrumb: 'Coding Workspace',
+        title: 'Coding Command Center (Phase 3)',
+        accentClass: 'text-cyan-400',
+      };
+    }
+    return {
+      breadcrumb: 'Study Workspace',
+      title: 'Study Command Center',
+      accentClass: 'text-emerald-400',
+    };
+  })();
+
+  const notificationCount = incompleteTodayTasks.length + upcomingDeadlines.length;
+
+  return (
+    <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 bg-[#07090E]/85 backdrop-blur-md border-b border-[#262D3E] flex items-center justify-between gap-3">
+      {/* Left: Mobile Trigger + Breadcrumb & Active Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobileSidebar}
+          className="lg:hidden p-2 rounded-xl bg-[#0F131C] border border-[#262D3E] text-slate-300 hover:text-white"
+          aria-label="Open menu"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <span>AEUX OS</span>
+            <span>/</span>
+            <span className={routeMeta.accentClass}>{routeMeta.breadcrumb}</span>
+          </div>
+          <h1 className="text-sm sm:text-base font-bold text-white truncate tracking-tight">
+            {routeMeta.title}
+          </h1>
+        </div>
+      </div>
+
+      {/* Center: Global Command Palette Trigger */}
+      <button
+        type="button"
+        onClick={onOpenCommandPalette}
+        className="hidden md:flex items-center justify-between gap-3 w-full max-w-md px-3.5 py-2 rounded-xl bg-[#0B0E16] hover:bg-[#0F131C] border border-[#1E2536] hover:border-[#2E3852] text-xs text-slate-400 transition-all group"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-violet-400 transition-colors shrink-0" />
+          <span className="truncate">Search books, tasks, web modules...</span>
+        </div>
+        <kbd className="px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-300 bg-[#141926] border border-[#262D3E] rounded-md shrink-0">
+          Ctrl + K
+        </kbd>
+      </button>
+
+      {/* Right: Streak Pill + Notification Bell + Quick Add */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        {/* Mobile Search Icon */}
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="md:hidden p-2 rounded-xl bg-[#0F131C] border border-[#262D3E] text-slate-300 hover:text-white"
+          title="Command Palette (Ctrl + K)"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+
+        {/* Live Streak Pill */}
+        <div
+          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tabular-nums"
+          title="Consecutive days with >= 1 completed task or >= 15m focus session"
+        >
+          <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+          <span className="font-mono font-bold">{streakDays}</span>
+          <span>Hari Streak</span>
+        </div>
+
+        {/* Notification Bell Popover */}
+        <div className="relative" ref={bellRef}>
+          <button
+            type="button"
+            onClick={() => setBellOpen((prev) => !prev)}
+            className="relative p-2 rounded-xl bg-[#0F131C] hover:bg-[#141926] border border-[#262D3E] text-slate-300 hover:text-white transition-colors"
+            title="Notifikasi Target & Deadline"
+          >
+            <Bell className="w-4 h-4" />
+            {notificationCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-violet-500 text-white text-[10px] font-mono font-bold flex items-center justify-center shadow-glow-violet">
+                {notificationCount > 9 ? '9+' : notificationCount}
+              </span>
+            )}
+          </button>
+
+          {bellOpen && (
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 obsidian-card p-4 z-50 shadow-obsidian border border-[#262D3E]">
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#1E2536]">
+                <span className="text-xs font-bold uppercase tracking-wider text-white">
+                  Pengingat &amp; Deadline
+                </span>
+                <span className="text-[11px] font-mono text-violet-300">
+                  {notificationCount} Aktif
+                </span>
+              </div>
+
+              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                {upcomingDeadlines.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      <span>Deadline Mingguan Terdekat</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {upcomingDeadlines.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => {
+                            setBellOpen(false);
+                            onJumpToStudySection?.();
+                          }}
+                          className="w-full text-left p-2 rounded-xl bg-[#0B0E16] border border-[#1E2536] hover:border-amber-500/40 transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-slate-100 truncate">
+                            {g.title}
+                          </div>
+                          <div className="text-[10px] text-amber-300/90 font-mono mt-0.5">
+                            Due: {g.due_date || g.week_start}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {incompleteTodayTasks.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-1.5 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      <span>Target Hari Ini Belum Selesai</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {incompleteTodayTasks.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setBellOpen(false);
+                            onJumpToStudySection?.();
+                          }}
+                          className="w-full text-left p-2 rounded-xl bg-[#0B0E16] border border-[#1E2536] hover:border-cyan-500/40 transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-slate-100 truncate">
+                            {t.title}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-between">
+                            <span>{t.source === 'auto' ? 'AUTO • JADWAL MATKUL' : 'MANUAL • PR/TUGAS'}</span>
+                            {t.time_slot && <span className="font-mono">{t.time_slot}</span>}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {notificationCount === 0 && (
+                  <div className="py-6 text-center text-xs text-slate-400">
+                    Semua target hari ini &amp; deadline minggu ini sudah tuntas!
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* + Quick Add Emerald CTA */}
+        <div className="relative" ref={quickAddRef}>
+          <button
+            type="button"
+            onClick={() => setQuickAddOpen((prev) => !prev)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#041410] text-xs font-bold shadow-glow-emerald transition-all active:scale-95"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+            <span>Quick Add</span>
+          </button>
+
+          {quickAddOpen && (
+            <div className="absolute right-0 mt-2 w-64 obsidian-card p-2 z-50 shadow-obsidian border border-[#262D3E]">
+              <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Aksi Cepat Study Workspace
+              </div>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickAddOpen(false);
+                    onQuickAddAction('daily_task');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
+                >
+                  <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Tambah Target Harian</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickAddOpen(false);
+                    onQuickAddAction('schedule');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-violet-300 transition-colors text-left"
+                >
+                  <CalendarPlus className="w-4 h-4 text-violet-400 shrink-0" />
+                  <span>Atur Jadwal Matkul</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickAddOpen(false);
+                    onQuickAddAction('book');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-amber-300 transition-colors text-left"
+                >
+                  <BookPlus className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>Buat Buku Grimoire</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickAddOpen(false);
+                    onQuickAddAction('web_module');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-cyan-300 transition-colors text-left"
+                >
+                  <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span>Tambah Web Modul</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
