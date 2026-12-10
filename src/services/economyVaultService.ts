@@ -270,3 +270,20 @@ export async function q_eco_sellVaultItem(
 
   await q_eco_captureNetWorthSnapshot(userId);
 }
+
+/**
+ * q_eco_deleteVaultItem — Removes an erroneous vault item and recaptures Net Worth snapshot.
+ */
+export async function q_eco_deleteVaultItem(
+  userId: string,
+  itemId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('economy_vault_items')
+    .delete()
+    .eq('id', itemId)
+    .eq('user_id', userId);
+
+  if (error) throw error;
+  await q_eco_captureNetWorthSnapshot(userId);
+}

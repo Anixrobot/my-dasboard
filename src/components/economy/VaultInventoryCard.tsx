@@ -9,6 +9,7 @@ import {
   TrendingDown,
   Coins,
   History,
+  Trash2,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatIDR, roundDecimals } from '../../utils/economyMath';
@@ -20,6 +21,7 @@ interface VaultInventoryCardProps {
   onOpenAddModal: () => void;
   onSelectSellItem: (item: EconomyVaultItem) => void;
   onUpdateValuation: (itemId: string, newPriceBgl: number) => Promise<void>;
+  onDeleteVaultItem?: (itemId: string) => Promise<void>;
 }
 
 export default function VaultInventoryCard({
@@ -28,11 +30,14 @@ export default function VaultInventoryCard({
   onOpenAddModal,
   onSelectSellItem,
   onUpdateValuation,
+  onDeleteVaultItem,
 }: VaultInventoryCardProps) {
   const [activeTab, setActiveTab] = useState<VaultItemStatus>('HOLD');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValueBgl, setEditValueBgl] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const activeItems = items.filter((it) => it.status === 'HOLD');
   const soldItems = items.filter((it) => it.status === 'SOLD');
@@ -69,6 +74,17 @@ export default function VaultInventoryCard({
       setEditValueBgl('');
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const confirmDelete = async (itemId: string) => {
+    if (!onDeleteVaultItem || deletingId) return;
+    setDeletingId(itemId);
+    try {
+      await onDeleteVaultItem(itemId);
+      setConfirmDeleteId(null);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -320,6 +336,36 @@ export default function VaultInventoryCard({
                       <Coins className="w-3.5 h-3.5" />
                       Jual
                     </button>
+
+                    {onDeleteVaultItem &&
+                      (confirmDeleteId === item.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void confirmDelete(item.id)}
+                            disabled={deletingId === item.id}
+                            className="px-2 py-1 rounded bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            {deletingId === item.id ? '...' : 'Hapus'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-1.5 py-1 rounded bg-slate-800 text-slate-300 text-[10px] cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          title="Hapus aset dari Vault"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
                   </div>
                 </div>
               );
@@ -380,25 +426,56 @@ export default function VaultInventoryCard({
                   </div>
                 </div>
 
-                <div className="text-right font-mono tabular-nums shrink-0">
-                  <div
-                    className={cn(
-                      'text-xs font-bold',
-                      isGain ? 'text-emerald-400' : 'text-rose-400'
-                    )}
-                  >
-                    {isGain ? '+' : ''}
-                    {Number(pnl).toFixed(2)} BGL
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right font-mono tabular-nums">
+                    <div
+                      className={cn(
+                        'text-xs font-bold',
+                        isGain ? 'text-emerald-400' : 'text-rose-400'
+                      )}
+                    >
+                      {isGain ? '+' : ''}
+                      {Number(pnl).toFixed(2)} BGL
+                    </div>
+                    <div
+                      className={cn(
+                        'text-[10px]',
+                        isGain ? 'text-emerald-300/80' : 'text-rose-300/80'
+                      )}
+                    >
+                      Realized ROI {roi >= 0 ? '+' : ''}
+                      {Number(roi).toFixed(1)}%
+                    </div>
                   </div>
-                  <div
-                    className={cn(
-                      'text-[10px]',
-                      isGain ? 'text-emerald-300/80' : 'text-rose-300/80'
-                    )}
-                  >
-                    Realized ROI {roi >= 0 ? '+' : ''}
-                    {Number(roi).toFixed(1)}%
-                  </div>
+                  {onDeleteVaultItem &&
+                    (confirmDeleteId === item.id ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void confirmDelete(item.id)}
+                          disabled={deletingId === item.id}
+                          className="px-2 py-1 rounded bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          {deletingId === item.id ? '...' : 'Hapus'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-1.5 py-1 rounded bg-slate-800 text-slate-300 text-[10px] cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(item.id)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        title="Hapus histori item ini"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ))}
                 </div>
               </div>
             );

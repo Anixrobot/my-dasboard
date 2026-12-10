@@ -58,6 +58,14 @@ export async function q_eco_upsertCategory(
       .select()
       .single();
     if (error) throw error;
+
+    // Keep category_name synchronized across existing ledger entries
+    await supabase
+      .from('economy_transactions')
+      .update({ category_name: payload.name })
+      .eq('category_id', input.id)
+      .eq('user_id', userId);
+
     return data as EconomyCategory;
   }
 
@@ -202,7 +210,7 @@ export async function q_eco_listTransactions(
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
-    .limit(200);
+    .limit(500);
 
   if (filter === 'INCOME') {
     query = query.eq('tx_type', 'INCOME');
@@ -254,6 +262,33 @@ export async function q_eco_deleteTransaction(
       const code = tx.source_wallet;
       const next = (wallets[code] || 0) + Number(tx.amount_numeric);
       await q_eco_upsertWalletBalance(userId, code, next, true);
+    } else if (
+      (tx.tx_type === 'CONVERT' || tx.tx_type === 'CASHOUT') &&
+      tx.source_wallet &&
+      tx.source_wallet !== 'VAULT' &&
+      tx.target_wallet &&
+      tx.target_wallet !== 'VAULT'
+    ) {
+      const srcCode = tx.source_wallet;
+      const tgtCode = tx.target_wallet;
+      const srcRefund = Number(tx.source_amount ?? 0);
+      const tgtDeduct = Number(tx.amount_numeric ?? 0);
+      if (srcRefund > 0) {
+        await q_eco_upsertWalletBalance(
+          userId,
+          srcCode,
+          (wallets[srcCode] || 0) + srcRefund,
+          true
+        );
+      }
+      if (tgtDeduct > 0) {
+        await q_eco_upsertWalletBalance(
+          userId,
+          tgtCode,
+          Math.max(0, (wallets[tgtCode] || 0) - tgtDeduct),
+          true
+        );
+      }
     }
   }
 

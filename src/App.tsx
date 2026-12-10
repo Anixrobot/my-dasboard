@@ -23,6 +23,7 @@ import EconomyWorkspacePage, {
 import { q_eco_getLatestMarketPrices } from './services/economyMarketService';
 import { q_eco_listVaultItems } from './services/economyVaultService';
 import { q_eco_listCategories } from './services/economyCashflowService';
+import { resolveEffectiveMarketRates } from './utils/economyMath';
 import type { EconomyCategory, EconomyVaultItem } from './types/economy';
 
 import { PERSONAL_OWNER_ID } from './lib/supabase';
@@ -272,7 +273,7 @@ function PersonalCommandCenter() {
       refreshBooks(),
       refreshWebModules(),
       q_eco_getLatestMarketPrices(userId)
-        .then((r) => setLiveBglRateIdr(r.bglRateIdr))
+        .then((r) => setLiveBglRateIdr(resolveEffectiveMarketRates(r).effectiveBglRateIdr))
         .catch(() => {}),
       q_eco_listVaultItems(userId)
         .then(setVaultItemsSummary)

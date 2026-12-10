@@ -93,6 +93,23 @@ export async function q_eco_logMarketPrice(
 }
 
 /**
+ * q_eco_deleteMarketPriceLog — Deletes an erroneous/typo price log and recaptures Net Worth snapshot.
+ */
+export async function q_eco_deleteMarketPriceLog(
+  userId: string,
+  logId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('economy_market_price_logs')
+    .delete()
+    .eq('id', logId)
+    .eq('user_id', userId);
+
+  if (error) throw error;
+  await q_eco_captureNetWorthSnapshot(userId);
+}
+
+/**
  * q_eco_getMarketPriceHistory — Fetch append-only logs for currency & aggregate into chained OHLC candles
  */
 export async function q_eco_getMarketPriceHistory(

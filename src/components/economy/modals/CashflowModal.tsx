@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, ArrowDownLeft, ArrowUpRight, Tags } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { formatIDR } from '../../../utils/economyMath';
@@ -59,7 +59,10 @@ export default function CashflowModal({
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const filteredCategories = categories.filter((c) => c.type === mode);
+  const filteredCategories = useMemo(
+    () => categories.filter((c) => c.type === mode),
+    [categories, mode]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -75,7 +78,7 @@ export default function CashflowModal({
     if (!filteredCategories.some((c) => c.id === categoryId)) {
       setCategoryId(first);
     }
-  }, [mode, categories, filteredCategories, categoryId]);
+  }, [filteredCategories, categoryId]);
 
   if (!isOpen) return null;
 

@@ -1,5 +1,8 @@
 import { supabase } from '../lib/supabase';
-import { gtpsLiquidValueIdr } from '../utils/economyMath';
+import {
+  gtpsLiquidValueIdr,
+  resolveEffectiveMarketRates,
+} from '../utils/economyMath';
 import type {
   EconomyGoal,
   EconomyNetWorthSnapshot,
@@ -60,8 +63,13 @@ export async function q_eco_captureNetWorthSnapshot(
     }
   }
 
-  const bglRate = Number(bglLogRes.data?.[0]?.price_idr ?? 0);
-  const blackRate = Number(blackLogRes.data?.[0]?.price_idr ?? 0);
+  const rawBglRate = Number(bglLogRes.data?.[0]?.price_idr ?? 0);
+  const rawBlackRate = Number(blackLogRes.data?.[0]?.price_idr ?? 0);
+  const { effectiveBglRateIdr: bglRate, effectiveBlackRateIdr: blackRate } =
+    resolveEffectiveMarketRates({
+      bglRateIdr: rawBglRate,
+      blackRateIdr: rawBlackRate,
+    });
 
   const gtpsLiquidIdr = gtpsLiquidValueIdr(balances, bglRate, blackRate);
   const totalVaultBgl = (vaultRes.data ?? []).reduce(

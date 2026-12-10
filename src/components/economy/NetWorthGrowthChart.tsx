@@ -12,12 +12,17 @@ import {
 import { TrendingUp } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatCompactIDR, formatIDR } from '../../utils/economyMath';
-import type { EconomyNetWorthSnapshot, NetWorthRange } from '../../types/economy';
+import type {
+  EconomyComputedTotals,
+  EconomyNetWorthSnapshot,
+  NetWorthRange,
+} from '../../types/economy';
 
 interface NetWorthGrowthChartProps {
   snapshots: EconomyNetWorthSnapshot[];
   range: NetWorthRange;
   onChangeRange: (r: NetWorthRange) => void;
+  currentLiveTotals?: EconomyComputedTotals;
 }
 
 const RANGES: NetWorthRange[] = ['1D', '1W', '1M', 'ALL'];
@@ -26,9 +31,10 @@ export default function NetWorthGrowthChart({
   snapshots,
   range,
   onChangeRange,
+  currentLiveTotals,
 }: NetWorthGrowthChartProps) {
   const chartData = useMemo(() => {
-    return snapshots.map((s) => {
+    const pts = snapshots.map((s) => {
       const d = new Date(s.recorded_at);
       const label =
         range === '1D'
@@ -41,7 +47,30 @@ export default function NetWorthGrowthChart({
         bankIdr: Number(s.bank_idr) || 0,
       };
     });
-  }, [snapshots, range]);
+
+    if (currentLiveTotals) {
+      const liveTotal = currentLiveTotals.masterNetWorthIdr;
+      const liveGtps =
+        currentLiveTotals.gtpsLiquidIdr + currentLiveTotals.gtpsVaultIdr;
+      const liveBank = currentLiveTotals.bankIdr;
+      const last = pts[pts.length - 1];
+      const differs =
+        !last ||
+        last.total !== liveTotal ||
+        last.gtpsTotal !== liveGtps ||
+        last.bankIdr !== liveBank;
+      if (differs && (liveTotal > 0 || pts.length > 0)) {
+        pts.push({
+          label: 'Live',
+          total: liveTotal,
+          gtpsTotal: liveGtps,
+          bankIdr: liveBank,
+        });
+      }
+    }
+
+    return pts;
+  }, [snapshots, range, currentLiveTotals]);
 
   const peakIdr = useMemo(() => {
     if (chartData.length === 0) return 0;
@@ -135,6 +164,7 @@ export default function NetWorthGrowthChart({
                 stroke="#34D399"
                 strokeWidth={2.5}
                 fill="url(#nwMintGrad)"
+                dot={chartData.length <= 2 ? { r: 4, fill: '#34D399' } : false}
               />
               <Line
                 type="monotone"
@@ -142,7 +172,7 @@ export default function NetWorthGrowthChart({
                 name="Total GTPS Assets"
                 stroke="#A78BFA"
                 strokeWidth={2}
-                dot={false}
+                dot={chartData.length <= 2 ? { r: 3.5, fill: '#A78BFA' } : false}
               />
               <Line
                 type="monotone"
@@ -150,7 +180,7 @@ export default function NetWorthGrowthChart({
                 name="Bank IDR"
                 stroke="#06B6D4"
                 strokeWidth={2}
-                dot={false}
+                dot={chartData.length <= 2 ? { r: 3.5, fill: '#06B6D4' } : false}
               />
             </AreaChart>
           </ResponsiveContainer>

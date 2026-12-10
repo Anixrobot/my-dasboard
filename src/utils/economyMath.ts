@@ -1,4 +1,9 @@
-import type { GtpsCurrency, WalletBalancesMap, WalletCurrencyCode } from '../types/economy';
+import type {
+  GtpsCurrency,
+  LatestMarketRates,
+  WalletBalancesMap,
+  WalletCurrencyCode,
+} from '../types/economy';
 
 export const WL_PER_DL = 100;
 export const DL_PER_BGL = 100;
@@ -13,6 +18,54 @@ const UNIT_IN_WL: Record<GtpsCurrency, number> = {
   BGL: WL_PER_BGL,
   BLACK: WL_PER_BLACK,
 };
+
+/**
+ * Resolves effective BGL & BLACK IDR rates keeping 1 BLACK = 100 BGL parity
+ * whenever only one of the two currencies has been explicitly logged.
+ */
+export function resolveEffectiveMarketRates(rates: Pick<LatestMarketRates, 'bglRateIdr' | 'blackRateIdr'>): {
+  effectiveBglRateIdr: number;
+  effectiveBlackRateIdr: number;
+  isBglDerived: boolean;
+  isBlackDerived: boolean;
+} {
+  const rawBgl = Math.max(0, Number(rates.bglRateIdr) || 0);
+  const rawBlack = Math.max(0, Number(rates.blackRateIdr) || 0);
+
+  if (rawBgl > 0 && rawBlack > 0) {
+    return {
+      effectiveBglRateIdr: rawBgl,
+      effectiveBlackRateIdr: rawBlack,
+      isBglDerived: false,
+      isBlackDerived: false,
+    };
+  }
+
+  if (rawBgl > 0 && rawBlack <= 0) {
+    return {
+      effectiveBglRateIdr: rawBgl,
+      effectiveBlackRateIdr: Math.round(rawBgl * BGL_PER_BLACK),
+      isBglDerived: false,
+      isBlackDerived: true,
+    };
+  }
+
+  if (rawBlack > 0 && rawBgl <= 0) {
+    return {
+      effectiveBglRateIdr: Math.max(1, Math.round(rawBlack / BGL_PER_BLACK)),
+      effectiveBlackRateIdr: rawBlack,
+      isBglDerived: true,
+      isBlackDerived: false,
+    };
+  }
+
+  return {
+    effectiveBglRateIdr: 0,
+    effectiveBlackRateIdr: 0,
+    isBglDerived: false,
+    isBlackDerived: false,
+  };
+}
 
 export function roundDecimals(value: number, decimals = 4): number {
   const factor = Math.pow(10, decimals);
@@ -87,6 +140,10 @@ export function formatCompactIDR(amount: number): string {
 
 export function formatBglToReadableLocks(totalBgl: number): string {
   if (!Number.isFinite(totalBgl) || totalBgl <= 0) return '0 BGL';
+  const totalWl = Math.round(totalBgl * WL_PER_BGL);
+  if (totalWl > 0 && totalWl < WL_PER_DL) {
+    return `${totalWl.toLocaleString('id-ID')} WL`;
+  }
   const totalDl = Math.round(totalBgl * DL_PER_BGL);
   const black = Math.floor(totalDl / 10000);
   const remAfterBlack = totalDl % 10000;

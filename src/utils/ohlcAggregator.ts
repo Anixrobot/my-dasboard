@@ -4,7 +4,7 @@ import type {
   OhlcCandlePoint,
 } from '../types/economy';
 
-const TIMEFRAME_SECONDS: Record<MarketTimeframe, number> = {
+const BUCKET_SECONDS: Record<Exclude<MarketTimeframe, 'LIVE'>, number> = {
   '5m': 300,
   '15m': 900,
   '1H': 3600,
@@ -14,14 +14,11 @@ const TIMEFRAME_SECONDS: Record<MarketTimeframe, number> = {
 };
 
 /**
- * Transforms append-only economy_market_price_logs into chained OHLC candlestick buckets
- * following MCP_AND_BACKEND_SPEC_PHASE2_ECONOMY.md Section 4:
- * 1. Sort ascending by recorded_at.
- * 2. Floor each log's Unix timestamp (seconds) into its timeframe bucket.
- * 3. First bucket open = firstLog.price_idr.
- * 4. Subsequent buckets: open = previousBucket.close, high = max(open, ...prices),
- *    low = min(open, ...prices), close = lastLogInBucket.price_idr.
- * 5. Strictly ascending deduplicated time values for lightweight-charts.
+ * Transforms append-only economy_market_price_logs into chained OHLC candlestick data.
+ * - LIVE mode: plots every individual log chronologically (deduplicating identical seconds
+ *   with +1s offsets) so consecutive manual price updates always advance forward on the chart.
+ * - Interval modes ('5m'..'1W'): groups into floored Unix buckets with continuous candle
+ *   chaining (open = previousBucket.close, high = max, low = min, close = last log in bucket).
  */
 export function aggregatePriceLogsToOHLC(
   logs: EconomyMarketPriceLog[],
@@ -34,29 +31,61 @@ export function aggregatePriceLogsToOHLC(
     return { candles: [], areaPoints: [] };
   }
 
-  const bucketSize = TIMEFRAME_SECONDS[timeframe];
+  // Sort ascending by recorded_at (stable secondary key: created_at / id)
+  const sorted = [...logs].sort((a, b) => {
+    const tDiff =
+      new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime();
+    if (tDiff !== 0) return tDiff;
+    return a.id.localeCompare(b.id);
+  });
 
-  // 1. Sort ascending by recorded_at
-  const sorted = [...logs].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()
-  );
+  if (timeframe === 'LIVE') {
+    const candles: OhlcCandlePoint[] = [];
+    const areaPoints: Array<{ time: number; value: number }> = [];
 
-  // 2. Group into timeframe buckets
+    for (let i = 0; i < sorted.length; i++) {
+      const price = Number(sorted[i].price_idr);
+      if (!Number.isFinite(price) || price <= 0) continue;
+
+      let time = Math.floor(new Date(sorted[i].recorded_at).getTime() / 1000);
+      if (!Number.isFinite(time)) continue;
+
+      // Guarantee strictly ascending timestamps for lightweight-charts even on rapid logs
+      const prevCandle = candles[candles.length - 1];
+      if (prevCandle && time <= prevCandle.time) {
+        time = prevCandle.time + 1;
+      }
+
+      const open = prevCandle ? prevCandle.close : price;
+      const close = price;
+      const high = Math.max(open, close);
+      const low = Math.min(open, close);
+
+      candles.push({ time, open, high, low, close });
+      areaPoints.push({ time, value: close });
+    }
+
+    return { candles, areaPoints };
+  }
+
+  const bucketSize = BUCKET_SECONDS[timeframe];
   const bucketMap = new Map<number, number[]>();
 
   for (const log of sorted) {
     const unixSec = Math.floor(new Date(log.recorded_at).getTime() / 1000);
-    if (!Number.isFinite(unixSec)) continue;
+    const price = Number(log.price_idr);
+    if (!Number.isFinite(unixSec) || !Number.isFinite(price) || price <= 0) {
+      continue;
+    }
     const bucketTime = Math.floor(unixSec / bucketSize) * bucketSize;
     const existing = bucketMap.get(bucketTime);
     if (existing) {
-      existing.push(Number(log.price_idr));
+      existing.push(price);
     } else {
-      bucketMap.set(bucketTime, [Number(log.price_idr)]);
+      bucketMap.set(bucketTime, [price]);
     }
   }
 
-  // Sort bucket keys strictly ascending
   const bucketTimes = Array.from(bucketMap.keys()).sort((a, b) => a - b);
 
   const candles: OhlcCandlePoint[] = [];

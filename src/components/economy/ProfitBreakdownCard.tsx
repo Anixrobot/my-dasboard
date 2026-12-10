@@ -38,10 +38,11 @@ export default function ProfitBreakdownCard({
     let inc = 0;
     let exp = 0;
 
-    const catColorMap = new Map<string, string>();
+    const catById = new Map<string, EconomyCategory>();
+    const catByName = new Map<string, EconomyCategory>();
     for (const c of categories) {
-      catColorMap.set(c.id, c.color);
-      catColorMap.set(c.name, c.color);
+      catById.set(c.id, c);
+      catByName.set(c.name, c);
     }
 
     const breakdownMap = new Map<
@@ -52,13 +53,20 @@ export default function ProfitBreakdownCard({
     for (const tx of scopedTransactions) {
       if (tx.tx_type === 'CONVERT' || tx.tx_type === 'CASHOUT') continue;
 
+      const resolvedCat =
+        (tx.category_id && catById.get(tx.category_id)) ||
+        (tx.category_name && catByName.get(tx.category_name)) ||
+        null;
+
       if (tx.tx_type === 'INCOME' || tx.tx_type === 'VAULT_SELL') {
         const amt = Number(tx.amount_idr) || 0;
         inc += amt;
-        const catName = tx.category_name || (tx.tx_type === 'VAULT_SELL' ? 'Vault Auto-Sell' : 'Pemasukan');
+        const catName =
+          resolvedCat?.name ||
+          tx.category_name ||
+          (tx.tx_type === 'VAULT_SELL' ? 'Vault Auto-Sell' : 'Pemasukan');
         const col =
-          (tx.category_id && catColorMap.get(tx.category_id)) ||
-          catColorMap.get(catName) ||
+          resolvedCat?.color ||
           (tx.tx_type === 'VAULT_SELL' ? '#A78BFA' : '#10B981');
         const existing = breakdownMap.get(catName);
         if (existing) existing.value += amt;
@@ -66,11 +74,8 @@ export default function ProfitBreakdownCard({
       } else if (tx.tx_type === 'EXPENSE' || tx.tx_type === 'VAULT_BUY') {
         const amt = Number(tx.amount_idr) || 0;
         exp += amt;
-        const catName = tx.category_name || 'Pengeluaran';
-        const col =
-          (tx.category_id && catColorMap.get(tx.category_id)) ||
-          catColorMap.get(catName) ||
-          '#FB7185';
+        const catName = resolvedCat?.name || tx.category_name || 'Pengeluaran';
+        const col = resolvedCat?.color || '#FB7185';
         const existing = breakdownMap.get(catName);
         if (existing) existing.value += amt;
         else breakdownMap.set(catName, { name: catName, value: amt, color: col, type: 'EXPENSE' });

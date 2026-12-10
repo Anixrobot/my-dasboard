@@ -27,6 +27,7 @@ import {
 import {
   q_eco_getLatestMarketPrices,
   q_eco_logMarketPrice,
+  q_eco_deleteMarketPriceLog,
   q_eco_getMarketPriceHistory,
 } from '../services/economyMarketService';
 import {
@@ -42,6 +43,7 @@ import {
   q_eco_addVaultItem,
   q_eco_updateVaultValuation,
   q_eco_sellVaultItem,
+  q_eco_deleteVaultItem,
 } from '../services/economyVaultService';
 import {
   q_eco_captureNetWorthSnapshot,
@@ -55,6 +57,7 @@ import { seedSampleEconomyData } from '../services/economySeedService';
 import {
   BGL_PER_BLACK,
   gtpsLiquidValueIdr,
+  resolveEffectiveMarketRates,
   roundDecimals,
   walletBalancesToBgl,
   walletBalancesToDl,
@@ -148,6 +151,7 @@ export default function EconomyWorkspacePage({
   const [change24hPct, setChange24hPct] = useState(0);
 
   // Interactive UI State
+  const [activeMarketPair, setActiveMarketPair] = useState<MarketRateCurrency>('BGL');
   const [converterMode, setConverterMode] = useState<'convert' | 'cashout'>('convert');
   const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [cashflowModal, setCashflowModal] = useState<{
@@ -198,25 +202,26 @@ export default function EconomyWorkspacePage({
         setGoals(goalList);
         setSnapshots(snapshotList);
 
-        // Compute live current Net Worth for 24h delta calculation
+        // Compute live current Net Worth using effective rates (1 BLACK = 100 BGL parity fallback)
+        const resolved = resolveEffectiveMarketRates(latestRates);
         const liqIdr = gtpsLiquidValueIdr(
           walletMap,
-          latestRates.bglRateIdr,
-          latestRates.blackRateIdr
+          resolved.effectiveBglRateIdr,
+          resolved.effectiveBlackRateIdr
         );
         const holdVaultBgl = vaultList
           .filter((i) => i.status === 'HOLD')
           .reduce((s, i) => s + i.quantity * i.current_price_bgl, 0);
         const curNetIdr =
           liqIdr +
-          Math.round(holdVaultBgl * latestRates.bglRateIdr) +
+          Math.round(holdVaultBgl * resolved.effectiveBglRateIdr) +
           Math.round(walletMap.BANK_IDR || 0);
 
         const pct24 = await q_eco_get24hChangePct(userId, curNetIdr);
         setChange24hPct(pct24);
 
         onSummarySync?.({
-          liveBglRateIdr: latestRates.bglRateIdr,
+          liveBglRateIdr: resolved.effectiveBglRateIdr,
           vaultItems: vaultList,
           categories: catList,
         });
@@ -280,13 +285,27 @@ export default function EconomyWorkspacePage({
     return () => window.clearTimeout(t);
   }, [pendingAction, onConsumePendingAction]);
 
+  const resolvedRates = useMemo(
+    () => resolveEffectiveMarketRates(rates),
+    [rates]
+  );
+
+  const effectiveRates: LatestMarketRates = useMemo(
+    () => ({
+      ...rates,
+      bglRateIdr: resolvedRates.effectiveBglRateIdr,
+      blackRateIdr: resolvedRates.effectiveBlackRateIdr,
+    }),
+    [rates, resolvedRates]
+  );
+
   const totals: EconomyComputedTotals = useMemo(() => {
     const gtpsLiquidBgl = walletBalancesToBgl(wallets);
     const gtpsLiquidDl = walletBalancesToDl(wallets);
     const gtpsLiquidIdr = gtpsLiquidValueIdr(
       wallets,
-      rates.bglRateIdr,
-      rates.blackRateIdr
+      effectiveRates.bglRateIdr,
+      effectiveRates.blackRateIdr
     );
 
     const holdItems = vaultItems.filter((it) => it.status === 'HOLD');
@@ -298,13 +317,13 @@ export default function EconomyWorkspacePage({
       holdItems.reduce((sum, it) => sum + it.quantity * it.buy_price_bgl, 0),
       4
     );
-    const gtpsVaultIdr = Math.round(gtpsVaultBgl * rates.bglRateIdr);
+    const gtpsVaultIdr = Math.round(gtpsVaultBgl * effectiveRates.bglRateIdr);
     const gtpsTotalBgl = roundDecimals(gtpsLiquidBgl + gtpsVaultBgl, 4);
     const gtpsTotalBlack = roundDecimals(gtpsTotalBgl / BGL_PER_BLACK, 4);
     const bankIdr = Math.round(wallets.BANK_IDR || 0);
     const masterNetWorthIdr = gtpsLiquidIdr + gtpsVaultIdr + bankIdr;
     const unrealizedPnlBgl = roundDecimals(gtpsVaultBgl - vaultCostBgl, 2);
-    const unrealizedPnlIdr = Math.round(unrealizedPnlBgl * rates.bglRateIdr);
+    const unrealizedPnlIdr = Math.round(unrealizedPnlBgl * effectiveRates.bglRateIdr);
 
     return {
       gtpsLiquidBgl,
@@ -320,7 +339,7 @@ export default function EconomyWorkspacePage({
       unrealizedPnlIdr,
       change24hPct,
     };
-  }, [wallets, rates, vaultItems, change24hPct]);
+  }, [wallets, effectiveRates, vaultItems, change24hPct]);
 
   const activeVaultCount = useMemo(
     () => vaultItems.filter((i) => i.status === 'HOLD').length,
@@ -358,10 +377,21 @@ export default function EconomyWorkspacePage({
   ) => {
     try {
       await q_eco_logMarketPrice(userId, { currency, price_idr: priceIdr });
+      setActiveMarketPair(currency);
       await loadAllEconomyData();
       notify(`Harga pasar ${currency}/IDR diperbarui & snapshot Net Worth dicatat.`);
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Gagal update harga.', 'error');
+    }
+  };
+
+  const handleDeletePriceLog = async (logId: string) => {
+    try {
+      await q_eco_deleteMarketPriceLog(userId, logId);
+      await loadAllEconomyData();
+      notify('Log harga pasar dihapus & Net Worth disinkronkan.', 'info');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Gagal hapus log harga.', 'error');
     }
   };
 
@@ -393,8 +423,8 @@ export default function EconomyWorkspacePage({
     try {
       await q_eco_convertLocks(userId, {
         ...input,
-        bglRateIdr: rates.bglRateIdr,
-        blackRateIdr: rates.blackRateIdr,
+        bglRateIdr: effectiveRates.bglRateIdr,
+        blackRateIdr: effectiveRates.blackRateIdr,
       });
       await loadAllEconomyData();
       notify(`Konversi ${input.amount} ${input.from} → ${input.to} berhasil!`);
@@ -433,8 +463,8 @@ export default function EconomyWorkspacePage({
     try {
       await q_eco_recordCashflow(userId, {
         ...input,
-        bglRateIdr: rates.bglRateIdr,
-        blackRateIdr: rates.blackRateIdr,
+        bglRateIdr: effectiveRates.bglRateIdr,
+        blackRateIdr: effectiveRates.blackRateIdr,
       });
       await loadAllEconomyData();
       notify(
@@ -471,7 +501,7 @@ export default function EconomyWorkspacePage({
 
   const handleAddVaultItem = async (input: AddVaultItemInput) => {
     try {
-      await q_eco_addVaultItem(userId, input, rates.bglRateIdr);
+      await q_eco_addVaultItem(userId, input, effectiveRates.bglRateIdr);
       await loadAllEconomyData();
       notify(`Aset "${input.item_name}" masuk ke GTPS Vault.`);
     } catch (err: unknown) {
@@ -492,12 +522,22 @@ export default function EconomyWorkspacePage({
 
   const handleSellVaultItem = async (input: SellVaultItemInput) => {
     try {
-      await q_eco_sellVaultItem(userId, input, rates.bglRateIdr);
+      await q_eco_sellVaultItem(userId, input, effectiveRates.bglRateIdr);
       await loadAllEconomyData();
       notify(`Penjualan "${input.item.item_name}" berhasil direalisasikan!`);
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Gagal menjual aset.', 'error');
       throw err;
+    }
+  };
+
+  const handleDeleteVaultItem = async (itemId: string) => {
+    try {
+      await q_eco_deleteVaultItem(userId, itemId);
+      await loadAllEconomyData();
+      notify('Item Vault dihapus & Net Worth disinkronkan.', 'info');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Gagal hapus item Vault.', 'error');
     }
   };
 
@@ -620,7 +660,7 @@ export default function EconomyWorkspacePage({
         <div className="xl:col-span-5">
           <MasterNetWorthHero
             totals={totals}
-            bglRateIdr={rates.bglRateIdr}
+            bglRateIdr={effectiveRates.bglRateIdr}
             onOpenIncome={() => setCashflowModal({ open: true, mode: 'INCOME' })}
             onOpenExpense={() => setCashflowModal({ open: true, mode: 'EXPENSE' })}
             onFocusCashOut={() => {
@@ -635,6 +675,12 @@ export default function EconomyWorkspacePage({
         <div className="xl:col-span-3">
           <LiveMarketRateCard
             rates={rates}
+            effectiveBglRateIdr={resolvedRates.effectiveBglRateIdr}
+            effectiveBlackRateIdr={resolvedRates.effectiveBlackRateIdr}
+            isBglDerived={resolvedRates.isBglDerived}
+            isBlackDerived={resolvedRates.isBlackDerived}
+            selectedCurrency={activeMarketPair}
+            onSelectCurrency={setActiveMarketPair}
             onLogMarketPrice={handleLogMarketPrice}
             rateInputRef={rateInputRef}
           />
@@ -662,6 +708,9 @@ export default function EconomyWorkspacePage({
             bglLogs={bglLogs}
             blackLogs={blackLogs}
             latestRates={rates}
+            pair={activeMarketPair}
+            onChangePair={setActiveMarketPair}
+            onDeleteLog={handleDeletePriceLog}
           />
         </div>
 
@@ -670,7 +719,7 @@ export default function EconomyWorkspacePage({
             activeMode={converterMode}
             onModeChange={setConverterMode}
             wallets={wallets}
-            rates={rates}
+            rates={effectiveRates}
             onConvertLocks={handleConvertLocks}
             onExecuteCashOut={handleExecuteCashOut}
           />
@@ -684,6 +733,7 @@ export default function EconomyWorkspacePage({
             snapshots={snapshots}
             range={snapshotRange}
             onChangeRange={handleChangeSnapshotRange}
+            currentLiveTotals={totals}
           />
         </div>
 
@@ -701,10 +751,11 @@ export default function EconomyWorkspacePage({
         <div className="xl:col-span-7">
           <VaultInventoryCard
             items={vaultItems}
-            bglRateIdr={rates.bglRateIdr}
+            bglRateIdr={effectiveRates.bglRateIdr}
             onOpenAddModal={() => setAddVaultOpen(true)}
             onSelectSellItem={(item) => setSellingItem(item)}
             onUpdateValuation={handleUpdateValuation}
+            onDeleteVaultItem={handleDeleteVaultItem}
           />
         </div>
 
@@ -731,6 +782,7 @@ export default function EconomyWorkspacePage({
       {/* ROW 5: Full-Width Mutation History Ledger */}
       <MutationHistoryTable
         transactions={transactions}
+        categories={categories}
         onDeleteTransaction={handleDeleteTransaction}
       />
 
@@ -747,7 +799,7 @@ export default function EconomyWorkspacePage({
         initialMode={cashflowModal.mode}
         wallets={wallets}
         categories={categories}
-        rates={rates}
+        rates={effectiveRates}
         onClose={() => setCashflowModal((prev) => ({ ...prev, open: false }))}
         onOpenCategoryManager={() => setCategoryModalOpen(true)}
         onSubmitCashflow={handleRecordCashflow}
@@ -770,7 +822,7 @@ export default function EconomyWorkspacePage({
 
       <SellVaultItemModal
         item={sellingItem}
-        bglRateIdr={rates.bglRateIdr}
+        bglRateIdr={effectiveRates.bglRateIdr}
         onClose={() => setSellingItem(null)}
         onSellConfirm={handleSellVaultItem}
       />

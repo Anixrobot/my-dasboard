@@ -28,7 +28,7 @@ export type GoalMetricSource =
   | 'gtps_total_bgl'
   | 'category_profit_idr';
 
-export type MarketTimeframe = '5m' | '15m' | '1H' | '4H' | '1D' | '1W';
+export type MarketTimeframe = 'LIVE' | '5m' | '15m' | '1H' | '4H' | '1D' | '1W';
 
 export type NetWorthRange = '1D' | '1W' | '1M' | 'ALL';
 

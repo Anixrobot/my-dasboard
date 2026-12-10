@@ -9,6 +9,7 @@ import {
 import { cn } from '../../lib/utils';
 import { formatIDR } from '../../utils/economyMath';
 import type {
+  EconomyCategory,
   EconomyTxType,
   EconomyTransaction,
   TxFilterType,
@@ -16,6 +17,7 @@ import type {
 
 interface MutationHistoryTableProps {
   transactions: EconomyTransaction[];
+  categories?: EconomyCategory[];
   onDeleteTransaction: (
     tx: EconomyTransaction,
     rollbackBalance: boolean
@@ -80,6 +82,7 @@ function formatWalletShort(wallet: string | null): string {
 
 export default function MutationHistoryTable({
   transactions,
+  categories = [],
   onDeleteTransaction,
 }: MutationHistoryTableProps) {
   const [filter, setFilter] = useState<TxFilterType>('ALL');
@@ -87,6 +90,12 @@ export default function MutationHistoryTable({
   const [confirmTxId, setConfirmTxId] = useState<string | null>(null);
   const [rollbackChecked, setRollbackChecked] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const catById = useMemo(() => {
+    const map = new Map<string, EconomyCategory>();
+    for (const c of categories) map.set(c.id, c);
+    return map;
+  }, [categories]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,7 +128,11 @@ export default function MutationHistoryTable({
 
   const handleConfirmDelete = async (tx: EconomyTransaction) => {
     if (deletingId) return;
-    const canRollback = tx.tx_type === 'INCOME' || tx.tx_type === 'EXPENSE';
+    const canRollback =
+      tx.tx_type === 'INCOME' ||
+      tx.tx_type === 'EXPENSE' ||
+      tx.tx_type === 'CONVERT' ||
+      tx.tx_type === 'CASHOUT';
     setDeletingId(tx.id);
     try {
       await onDeleteTransaction(tx, canRollback && rollbackChecked);
@@ -212,7 +225,13 @@ export default function MutationHistoryTable({
               filtered.map((tx) => {
                 const badge = TX_BADGE_MAP[tx.tx_type] || TX_BADGE_MAP.INCOME;
                 const canRollback =
-                  tx.tx_type === 'INCOME' || tx.tx_type === 'EXPENSE';
+                  tx.tx_type === 'INCOME' ||
+                  tx.tx_type === 'EXPENSE' ||
+                  tx.tx_type === 'CONVERT' ||
+                  tx.tx_type === 'CASHOUT';
+                const liveCatName =
+                  (tx.category_id && catById.get(tx.category_id)?.name) ||
+                  tx.category_name;
                 const isConfirming = confirmTxId === tx.id;
 
                 return (
@@ -245,9 +264,9 @@ export default function MutationHistoryTable({
                         {tx.title}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        {tx.category_name && (
+                        {liveCatName && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#171C2B] text-slate-300 border border-[#262D3E]">
-                            {tx.category_name}
+                            {liveCatName}
                           </span>
                         )}
                         {tx.tx_type === 'CASHOUT' && (

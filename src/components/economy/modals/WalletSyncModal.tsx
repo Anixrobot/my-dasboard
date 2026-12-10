@@ -28,11 +28,25 @@ export default function WalletSyncModal({
   onClose,
   onSaveWallets,
 }: WalletSyncModalProps) {
-  const [form, setForm] = useState<WalletBalancesMap>(wallets);
+  const [draft, setDraft] = useState<Record<WalletCurrencyCode, string>>({
+    GTPS_BLACK: String(wallets.GTPS_BLACK),
+    GTPS_BGL: String(wallets.GTPS_BGL),
+    GTPS_DL: String(wallets.GTPS_DL),
+    GTPS_WL: String(wallets.GTPS_WL),
+    BANK_IDR: String(wallets.BANK_IDR),
+  });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (isOpen) setForm(wallets);
+    if (isOpen) {
+      setDraft({
+        GTPS_BLACK: String(wallets.GTPS_BLACK),
+        GTPS_BGL: String(wallets.GTPS_BGL),
+        GTPS_DL: String(wallets.GTPS_DL),
+        GTPS_WL: String(wallets.GTPS_WL),
+        BANK_IDR: String(wallets.BANK_IDR),
+      });
+    }
   }, [isOpen, wallets]);
 
   if (!isOpen) return null;
@@ -42,7 +56,14 @@ export default function WalletSyncModal({
     if (saving) return;
     setSaving(true);
     try {
-      await onSaveWallets(form);
+      const parsed: WalletBalancesMap = {
+        GTPS_BLACK: Math.max(0, Number(draft.GTPS_BLACK) || 0),
+        GTPS_BGL: Math.max(0, Number(draft.GTPS_BGL) || 0),
+        GTPS_DL: Math.max(0, Number(draft.GTPS_DL) || 0),
+        GTPS_WL: Math.max(0, Number(draft.GTPS_WL) || 0),
+        BANK_IDR: Math.max(0, Number(draft.BANK_IDR) || 0),
+      };
+      await onSaveWallets(parsed);
       onClose();
     } finally {
       setSaving(false);
@@ -87,11 +108,11 @@ export default function WalletSyncModal({
                 type="number"
                 min={0}
                 step={field.step}
-                value={form[field.code]}
+                value={draft[field.code]}
                 onChange={(e) =>
-                  setForm((prev) => ({
+                  setDraft((prev) => ({
                     ...prev,
-                    [field.code]: Math.max(0, Number(e.target.value) || 0),
+                    [field.code]: e.target.value,
                   }))
                 }
                 className="w-full px-3 py-2 rounded-xl bg-[#0B0E16] border border-[#1E2536] text-xs font-mono font-bold text-white focus:outline-none focus:border-emerald-500"
