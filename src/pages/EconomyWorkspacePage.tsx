@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Database, Sparkles, Loader2, RefreshCw } from 'lucide-react';
+import { getErrorMessage } from '../lib/utils';
 import MasterNetWorthHero from '../components/economy/MasterNetWorthHero';
 import LiveMarketRateCard from '../components/economy/LiveMarketRateCard';
 import StackedWalletsCard from '../components/economy/StackedWalletsCard';
@@ -227,7 +228,7 @@ export default function EconomyWorkspacePage({
         });
       } catch (err: unknown) {
         onNotify(
-          err instanceof Error ? err.message : 'Gagal memuat data Economy.',
+          getErrorMessage(err, 'Gagal memuat data Economy.'),
           'error'
         );
       } finally {
@@ -363,7 +364,7 @@ export default function EconomyWorkspacePage({
       notify('Sample Economy Data GTPS & Bank IDR berhasil dimuat ke Supabase!');
     } catch (err: unknown) {
       notify(
-        err instanceof Error ? err.message : 'Gagal memuat sample Economy.',
+        getErrorMessage(err, 'Gagal memuat sample Economy.'),
         'error'
       );
     } finally {
@@ -381,7 +382,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Harga pasar ${currency}/IDR diperbarui & snapshot Net Worth dicatat.`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal update harga.', 'error');
+      notify(getErrorMessage(err, 'Gagal update harga.'), 'error');
     }
   };
 
@@ -391,7 +392,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Log harga pasar dihapus & Net Worth disinkronkan.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal hapus log harga.', 'error');
+      notify(getErrorMessage(err, 'Gagal hapus log harga.'), 'error');
     }
   };
 
@@ -411,7 +412,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Saldo seluruh dompet berhasil disinkronkan!');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal sync saldo.', 'error');
+      notify(getErrorMessage(err, 'Gagal sync saldo.'), 'error');
     }
   };
 
@@ -429,7 +430,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Konversi ${input.amount} ${input.from} → ${input.to} berhasil!`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal convert Lock.', 'error');
+      notify(getErrorMessage(err, 'Gagal convert Lock.'), 'error');
       throw err;
     }
   };
@@ -446,7 +447,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Cash-Out berhasil dicatat sebagai internal swap (anti double-counting).');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal Cash-Out.', 'error');
+      notify(getErrorMessage(err, 'Gagal Cash-Out.'), 'error');
       throw err;
     }
   };
@@ -473,7 +474,7 @@ export default function EconomyWorkspacePage({
           : 'Pengeluaran tercatat & saldo terpotong.'
       );
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal mencatat cashflow.', 'error');
+      notify(getErrorMessage(err, 'Gagal mencatat cashflow.'), 'error');
       throw err;
     }
   };
@@ -484,7 +485,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Kategori "${input.name}" tersimpan.`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal simpan kategori.', 'error');
+      notify(getErrorMessage(err, 'Gagal simpan kategori.'), 'error');
       throw err;
     }
   };
@@ -495,7 +496,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Kategori dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal hapus kategori.', 'error');
+      notify(getErrorMessage(err, 'Gagal hapus kategori.'), 'error');
     }
   };
 
@@ -505,7 +506,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Aset "${input.item_name}" masuk ke GTPS Vault.`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal tambah aset Vault.', 'error');
+      notify(getErrorMessage(err, 'Gagal tambah aset Vault.'), 'error');
       throw err;
     }
   };
@@ -516,7 +517,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Valuasi aset Vault diperbarui.');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal update valuasi.', 'error');
+      notify(getErrorMessage(err, 'Gagal update valuasi.'), 'error');
     }
   };
 
@@ -526,7 +527,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Penjualan "${input.item.item_name}" berhasil direalisasikan!`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menjual aset.', 'error');
+      notify(getErrorMessage(err, 'Gagal menjual aset.'), 'error');
       throw err;
     }
   };
@@ -537,7 +538,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Item Vault dihapus & Net Worth disinkronkan.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal hapus item Vault.', 'error');
+      notify(getErrorMessage(err, 'Gagal hapus item Vault.'), 'error');
     }
   };
 
@@ -547,7 +548,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify(`Target "${input.title}" berhasil disimpan.`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal simpan target.', 'error');
+      notify(getErrorMessage(err, 'Gagal simpan target.'), 'error');
       throw err;
     }
   };
@@ -558,7 +559,7 @@ export default function EconomyWorkspacePage({
       await loadAllEconomyData();
       notify('Target dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal hapus target.', 'error');
+      notify(getErrorMessage(err, 'Gagal hapus target.'), 'error');
     }
   };
 
@@ -576,7 +577,7 @@ export default function EconomyWorkspacePage({
         'info'
       );
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal hapus mutasi.', 'error');
+      notify(getErrorMessage(err, 'Gagal hapus mutasi.'), 'error');
     }
   };
 

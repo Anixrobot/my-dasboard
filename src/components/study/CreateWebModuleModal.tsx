@@ -95,6 +95,8 @@ export default function CreateWebModuleModal({
         accent_color: accentColor,
       });
       onClose();
+    } catch {
+      // Error surfaced via toast; keep modal open
     } finally {
       setSaving(false);
     }

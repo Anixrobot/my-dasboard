@@ -56,6 +56,8 @@ export default function FocusTimerCard({ subjects, onLogSession }: FocusTimerCar
         started_at: startedAt,
         ended_at: endedAt,
       });
+    } catch {
+      // Error surfaced via parent toast
     } finally {
       setIsRunning(false);
       setSecondsLeft(durationMinutes * 60);

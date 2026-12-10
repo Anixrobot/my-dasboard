@@ -82,6 +82,8 @@ export default function CalendarPlannerCard({
     try {
       await onCreateManualTask(newTaskTitle.trim());
       setNewTaskTitle('');
+    } catch {
+      // Error surfaced via toast; preserve typed input
     } finally {
       setSubmitting(false);
     }

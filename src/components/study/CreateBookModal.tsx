@@ -46,6 +46,8 @@ export default function CreateBookModal({
       setTitle('');
       setTopicSubtitle('');
       onClose();
+    } catch {
+      // Error surfaced via toast; keep modal open
     } finally {
       setSaving(false);
     }

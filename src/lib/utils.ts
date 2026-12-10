@@ -69,3 +69,18 @@ export const DAY_OF_WEEK_LABELS = [
   { value: 6, short: 'Sab', label: 'Sabtu' },
   { value: 0, short: 'Min', label: 'Minggu' },
 ];
+
+/**
+ * Extracts readable message from both native Error instances and Supabase PostgREST error objects.
+ */
+export function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    const code = 'code' in err ? (err as { code?: unknown }).code : undefined;
+    if (typeof msg === 'string' && msg.trim()) {
+      return typeof code === 'string' && code.trim() ? `[${code}] ${msg}` : msg;
+    }
+  }
+  return fallback;
+}

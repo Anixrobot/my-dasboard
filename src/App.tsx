@@ -60,7 +60,7 @@ import {
   groupWebModulesByCollection,
 } from './services/webModulesService';
 import { seedSampleStudyData } from './services/seedService';
-import { formatLocalDateISO, getWeekStartISO } from './lib/utils';
+import { formatLocalDateISO, getErrorMessage, getWeekStartISO } from './lib/utils';
 import type {
   CreateGrimoireBookInput,
   GrimoireAttachment,
@@ -192,10 +192,7 @@ function PersonalCommandCenter() {
       setSubjectHours(subjRes);
       setTargetTrend(trendRes);
     } catch (err: unknown) {
-      notify(
-        err instanceof Error ? err.message : 'Gagal memuat data analitik.',
-        'error'
-      );
+      notify(getErrorMessage(err, 'Gagal memuat data analitik.'), 'error');
     }
   }, [userId, subjectRange, trendRange, notify]);
 
@@ -225,7 +222,7 @@ function PersonalCommandCenter() {
         setMonthDots(dotsRes);
       } catch (err: unknown) {
         notify(
-          err instanceof Error ? err.message : 'Gagal menyinkronkan jadwal & tugas.',
+          getErrorMessage(err, 'Gagal menyinkronkan jadwal & tugas.'),
           'error'
         );
       } finally {
@@ -241,10 +238,7 @@ function PersonalCommandCenter() {
       const data = await q_listGrimoireBooks(userId);
       setBooks(data);
     } catch (err: unknown) {
-      notify(
-        err instanceof Error ? err.message : 'Gagal memuat koleksi Grimoire.',
-        'error'
-      );
+      notify(getErrorMessage(err, 'Gagal memuat koleksi Grimoire.'), 'error');
     } finally {
       setBooksLoading(false);
     }
@@ -256,10 +250,7 @@ function PersonalCommandCenter() {
       const data = await q_listWebModules(userId);
       setWebModules(data);
     } catch (err: unknown) {
-      notify(
-        err instanceof Error ? err.message : 'Gagal memuat Web Modules.',
-        'error'
-      );
+      notify(getErrorMessage(err, 'Gagal memuat Web Modules.'), 'error');
     } finally {
       setWebModulesLoading(false);
     }
@@ -305,7 +296,7 @@ function PersonalCommandCenter() {
       const dots = await q_getMonthCalendarDots(userId, calendarYear, calendarMonth);
       setMonthDots(dots);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal memuat tugas tanggal ini.', 'error');
+      notify(getErrorMessage(err, 'Gagal memuat tugas tanggal ini.'), 'error');
     } finally {
       setLoadingTasks(false);
     }
@@ -318,7 +309,7 @@ function PersonalCommandCenter() {
       const dots = await q_getMonthCalendarDots(userId, year, monthIndex);
       setMonthDots(dots);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal memuat kalender.', 'error');
+      notify(getErrorMessage(err, 'Gagal memuat kalender.'), 'error');
     }
   };
 
@@ -331,7 +322,7 @@ function PersonalCommandCenter() {
         refreshAnalytics(),
       ]);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal update status tugas.', 'error');
+      notify(getErrorMessage(err, 'Gagal update status tugas.'), 'error');
     }
   };
 
@@ -347,7 +338,8 @@ function PersonalCommandCenter() {
       ]);
       notify('Target harian berhasil ditambahkan!');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menambah target.', 'error');
+      notify(getErrorMessage(err, 'Gagal menambah target.'), 'error');
+      throw err;
     }
   };
 
@@ -360,7 +352,7 @@ function PersonalCommandCenter() {
       ]);
       notify('Tugas dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus tugas.', 'error');
+      notify(getErrorMessage(err, 'Gagal menghapus tugas.'), 'error');
     }
   };
 
@@ -370,7 +362,8 @@ function PersonalCommandCenter() {
       await refreshPlanner(selectedDate, calendarYear, calendarMonth);
       notify('Jadwal matkul mingguan tersimpan & tersinkronisasi!');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menyimpan jadwal.', 'error');
+      notify(getErrorMessage(err, 'Gagal menyimpan jadwal.'), 'error');
+      throw err;
     }
   };
 
@@ -380,7 +373,7 @@ function PersonalCommandCenter() {
       await refreshPlanner(selectedDate, calendarYear, calendarMonth);
       notify('Jadwal matkul dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus jadwal.', 'error');
+      notify(getErrorMessage(err, 'Gagal menghapus jadwal.'), 'error');
     }
   };
 
@@ -395,7 +388,8 @@ function PersonalCommandCenter() {
       setWeeklyProgress(weeklyRes);
       notify('Target mingguan ditambahkan!');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menambah target mingguan.', 'error');
+      notify(getErrorMessage(err, 'Gagal menambah target mingguan.'), 'error');
+      throw err;
     }
   };
 
@@ -405,7 +399,7 @@ function PersonalCommandCenter() {
       const weeklyRes = await q_getWeeklyProgress(userId, currentWeekStartStr);
       setWeeklyProgress(weeklyRes);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal mengubah status target.', 'error');
+      notify(getErrorMessage(err, 'Gagal mengubah status target.'), 'error');
     }
   };
 
@@ -416,7 +410,7 @@ function PersonalCommandCenter() {
       setWeeklyProgress(weeklyRes);
       notify('Target mingguan dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus target.', 'error');
+      notify(getErrorMessage(err, 'Gagal menghapus target.'), 'error');
     }
   };
 
@@ -431,7 +425,8 @@ function PersonalCommandCenter() {
       await refreshAnalytics();
       notify(`Sesi fokus "${input.subject}" (${input.duration_minutes} menit) tercatat!`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal mencatat sesi fokus.', 'error');
+      notify(getErrorMessage(err, 'Gagal mencatat sesi fokus.'), 'error');
+      throw err;
     }
   };
 
@@ -442,7 +437,8 @@ function PersonalCommandCenter() {
       setActiveBook(created);
       notify(`Buku "${created.title}" berhasil dibuat!`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal membuat buku baru.', 'error');
+      notify(getErrorMessage(err, 'Gagal membuat buku baru.'), 'error');
+      throw err;
     }
   };
 
@@ -452,7 +448,7 @@ function PersonalCommandCenter() {
       await refreshBooks();
       notify('Buku Grimoire dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus buku.', 'error');
+      notify(getErrorMessage(err, 'Gagal menghapus buku.'), 'error');
     }
   };
 
@@ -470,7 +466,8 @@ function PersonalCommandCenter() {
       });
       notify(`Web Modul "${saved.meeting_title}" tersimpan!`);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menyimpan Web Modul.', 'error');
+      notify(getErrorMessage(err, 'Gagal menyimpan Web Modul.'), 'error');
+      throw err;
     }
   };
 
@@ -483,7 +480,7 @@ function PersonalCommandCenter() {
       );
       notify('Web Modul dihapus.', 'info');
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Gagal menghapus Web Modul.', 'error');
+      notify(getErrorMessage(err, 'Gagal menghapus Web Modul.'), 'error');
     }
   };
 
@@ -572,7 +569,7 @@ function PersonalCommandCenter() {
       notify('Sample Study Data berhasil dimuat ke Supabase Anda!');
     } catch (err: unknown) {
       notify(
-        err instanceof Error ? err.message : 'Gagal memuat sample data ke Supabase.',
+        getErrorMessage(err, 'Gagal memuat sample data ke Supabase.'),
         'error'
       );
     } finally {

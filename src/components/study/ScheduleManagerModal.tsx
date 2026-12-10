@@ -59,6 +59,8 @@ export default function ScheduleManagerModal({
       setCourseName('');
       setCourseCode('');
       setRoom('');
+    } catch {
+      // Error surfaced via toast; preserve fields
     } finally {
       setSaving(false);
     }

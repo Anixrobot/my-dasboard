@@ -37,6 +37,8 @@ export default function WeeklyTargetCard({
       setTitle('');
       setDueDate('');
       setShowForm(false);
+    } catch {
+      // Error surfaced via toast; keep form open
     } finally {
       setSaving(false);
     }

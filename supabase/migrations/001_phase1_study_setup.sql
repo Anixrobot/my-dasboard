@@ -260,7 +260,32 @@ CREATE INDEX IF NOT EXISTS idx_study_web_modules_user_group
 
 -- ============================================================================
 -- STEP 5 — STRICT RLS ON ALL 8 TABLES (Single-Owner Dev + Auth Owner)
+-- Dynamically cleans up any prior Phase 1 v1 policy names before applying
 -- ============================================================================
+DO $$
+DECLARE
+  pol RECORD;
+  target_tables text[] := ARRAY[
+    'study_course_schedules',
+    'study_daily_tasks',
+    'study_weekly_goals',
+    'study_sessions',
+    'grimoire_books',
+    'grimoire_pages',
+    'grimoire_attachments',
+    'study_web_modules'
+  ];
+BEGIN
+  FOR pol IN (
+    SELECT tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = ANY(target_tables)
+  ) LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I;', pol.policyname, pol.tablename);
+  END LOOP;
+END $$;
+
 ALTER TABLE public.study_course_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.study_daily_tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.study_weekly_goals ENABLE ROW LEVEL SECURITY;

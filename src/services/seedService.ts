@@ -153,13 +153,16 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
     },
   ];
 
-  await supabase.from('study_course_schedules').insert(schedulesPayload);
+  const { error: schedErr } = await supabase
+    .from('study_course_schedules')
+    .insert(schedulesPayload);
+  if (schedErr) throw schedErr;
 
   // 2. Manual Daily Tasks for Today & Yesterday
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   const yesterdayStr = formatLocalDateISO(yesterday);
 
-  await supabase.from('study_daily_tasks').insert([
+  const { error: dailyErr } = await supabase.from('study_daily_tasks').insert([
     {
       user_id: userId,
       task_date: todayStr,
@@ -182,10 +185,11 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
       completed_at: yesterday.toISOString(),
     },
   ]);
+  if (dailyErr) throw dailyErr;
 
   // 3. Weekly Goals
   const dueDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
-  await supabase.from('study_weekly_goals').insert([
+  const { error: goalErr } = await supabase.from('study_weekly_goals').insert([
     {
       user_id: userId,
       week_start: weekStartStr,
@@ -204,6 +208,7 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
       is_completed: false,
     },
   ]);
+  if (goalErr) throw goalErr;
 
   // 4. Study Sessions (last 10 days for analytics heatmap, streak & charts)
   const sampleSubjects = [
@@ -228,7 +233,8 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
       notes: `Sesi fokus ${subj}`,
     });
   }
-  await supabase.from('study_sessions').insert(sessionRows);
+  const { error: sessErr } = await supabase.from('study_sessions').insert(sessionRows);
+  if (sessErr) throw sessErr;
 
   // 5. Grimoire Books + Pages
   const booksSpec = [
@@ -279,7 +285,7 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
   ];
 
   for (const spec of booksSpec) {
-    const { data: insertedBook } = await supabase
+    const { data: insertedBook, error: bookErr } = await supabase
       .from('grimoire_books')
       .insert({
         user_id: userId,
@@ -291,9 +297,10 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
       })
       .select()
       .single();
+    if (bookErr) throw bookErr;
 
     if (insertedBook) {
-      await supabase.from('grimoire_pages').insert(
+      const { error: pagesErr } = await supabase.from('grimoire_pages').insert(
         spec.chapters.map((ch) => ({
           user_id: userId,
           book_id: insertedBook.id,
@@ -302,11 +309,12 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
           content_markdown: ch.content_markdown,
         }))
       );
+      if (pagesErr) throw pagesErr;
     }
   }
 
   // 6. Hybrid Web Modules
-  await supabase.from('study_web_modules').insert([
+  const { error: modErr } = await supabase.from('study_web_modules').insert([
     {
       user_id: userId,
       course_name: 'Algoritma',
@@ -344,4 +352,5 @@ export async function seedSampleStudyData(userId: string): Promise<void> {
       accent_color: 'violet',
     },
   ]);
+  if (modErr) throw modErr;
 }

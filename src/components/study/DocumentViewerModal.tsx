@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
 import { X, Download, FileText, Loader2, AlertCircle } from 'lucide-react';
 import { q_getAttachmentSignedUrl } from '../../services/grimoireService';
-import { formatBytes } from '../../lib/utils';
+import { formatBytes, getErrorMessage } from '../../lib/utils';
 import type { GrimoireAttachment } from '../../types/study';
 
 interface DocumentViewerModalProps {
@@ -53,9 +53,7 @@ export default function DocumentViewerModal({
       } catch (err: unknown) {
         if (!cancelled) {
           setErrorMsg(
-            err instanceof Error
-              ? err.message
-              : 'Gagal memuat dokumen dari private storage.'
+            getErrorMessage(err, 'Gagal memuat dokumen dari private storage.')
           );
         }
       } finally {

@@ -18,7 +18,7 @@ import {
   ExternalLink,
   Save,
 } from 'lucide-react';
-import { cn, formatBytes } from '../../lib/utils';
+import { cn, formatBytes, getErrorMessage } from '../../lib/utils';
 import {
   q_listBookPages,
   q_createBookPage,
@@ -107,7 +107,7 @@ export default function BookQuillModal({
     } catch (err: unknown) {
       setSaveStatus('error');
       onNotify(
-        err instanceof Error ? err.message : 'Gagal menyimpan halaman buku.',
+        getErrorMessage(err, 'Gagal menyimpan halaman buku.'),
         'error'
       );
     }
@@ -151,7 +151,7 @@ export default function BookQuillModal({
       } catch (err: unknown) {
         if (!cancelled) {
           onNotify(
-            err instanceof Error ? err.message : 'Gagal membuka isi Grimoire.',
+            getErrorMessage(err, 'Gagal membuka isi Grimoire.'),
             'error'
           );
         }
@@ -251,7 +251,7 @@ export default function BookQuillModal({
       onNotify('Halaman baru ditambahkan!');
     } catch (err: unknown) {
       onNotify(
-        err instanceof Error ? err.message : 'Gagal menambah halaman.',
+        getErrorMessage(err, 'Gagal menambah halaman.'),
         'error'
       );
     }
@@ -275,7 +275,7 @@ export default function BookQuillModal({
       onNotify('Halaman dihapus.');
     } catch (err: unknown) {
       onNotify(
-        err instanceof Error ? err.message : 'Gagal menghapus halaman.',
+        getErrorMessage(err, 'Gagal menghapus halaman.'),
         'error'
       );
     }
@@ -293,7 +293,7 @@ export default function BookQuillModal({
       onBookDataChanged();
     } catch (err: unknown) {
       onNotify(
-        err instanceof Error ? err.message : 'Gagal mengunggah file lampiran.',
+        getErrorMessage(err, 'Gagal mengunggah file lampiran.'),
         'error'
       );
     } finally {
@@ -309,7 +309,7 @@ export default function BookQuillModal({
       onNotify(`Lampiran "${att.file_name}" dihapus.`);
     } catch (err: unknown) {
       onNotify(
-        err instanceof Error ? err.message : 'Gagal menghapus lampiran.',
+        getErrorMessage(err, 'Gagal menghapus lampiran.'),
         'error'
       );
     }
