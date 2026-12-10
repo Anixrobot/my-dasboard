@@ -72,6 +72,7 @@ export default function BookQuillModal({
   const [flipping, setFlipping] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const [addingPage, setAddingPage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [confirmDeleteBook, setConfirmDeleteBook] = useState(false);
 
@@ -233,19 +234,23 @@ export default function BookQuillModal({
   };
 
   const handleAddPage = async () => {
-    if (!book) return;
-    await flushPendingSave();
-    const nextNum =
-      pages.length > 0 ? Math.max(...pages.map((p) => p.page_number)) + 1 : 1;
+    if (!book || addingPage) return;
+    setAddingPage(true);
     try {
+      await flushPendingSave();
+      const nextNum =
+        pages.length > 0 ? Math.max(...pages.map((p) => p.page_number)) + 1 : 1;
       const created = await q_createBookPage(
         userId,
         book.id,
         nextNum,
-        `Bab ${pages.length + 1}: Catatan Baru`
+        `Bab ${nextNum}: Catatan Baru`
       );
-      setPages((prev) => [...prev, created]);
-      setCurrentIdx(pages.length);
+      setPages((prev) => {
+        const next = [...prev, created];
+        setCurrentIdx(next.length - 1);
+        return next;
+      });
       setRightMode('edit');
       onBookDataChanged();
       onNotify('Halaman baru ditambahkan!');
@@ -254,6 +259,8 @@ export default function BookQuillModal({
         getErrorMessage(err, 'Gagal menambah halaman.'),
         'error'
       );
+    } finally {
+      setAddingPage(false);
     }
   };
 
@@ -421,11 +428,12 @@ export default function BookQuillModal({
                     </span>
                     <button
                       type="button"
+                      disabled={addingPage}
                       onClick={() => void handleAddPage()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5C371D] hover:bg-[#3F2411] text-[#F5EBD6] text-[10px] font-bold transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5C371D] hover:bg-[#3F2411] disabled:opacity-50 text-[#F5EBD6] text-[10px] font-bold transition-colors"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>Halaman Baru</span>
+                      <span>{addingPage ? 'Menambah...' : 'Halaman Baru'}</span>
                     </button>
                   </div>
 
@@ -664,16 +672,18 @@ export default function BookQuillModal({
                 <div className="h-full flex flex-col gap-3">
                   <input
                     type="text"
+                    spellCheck={false}
                     value={draftChapterTitle}
                     onChange={(e) => handleTitleChange(e.target.value)}
                     placeholder="Judul Bab / Halaman..."
-                    className="w-full bg-transparent border-b-2 border-dashed border-[#BFA676] pb-1.5 text-lg font-extrabold text-[#1C1917] placeholder:text-[#8C7A60] focus:outline-none focus:border-[#7C3AED]"
+                    className="w-full bg-transparent border-b-2 border-dashed border-[#BFA676] pb-1.5 text-lg font-extrabold text-[#1C1917] caret-[#7C3AED] placeholder:text-[#8C7A60] focus:outline-none focus:border-[#7C3AED]"
                   />
                   <textarea
+                    spellCheck={false}
                     value={draftMarkdown}
                     onChange={(e) => handleMarkdownChange(e.target.value)}
                     placeholder="Tulis catatan Markdown di sini... (mendukung # Heading, tabel, list, dan ```ts code block```)"
-                    className="flex-1 w-full bg-transparent resize-none font-mono text-xs sm:text-sm leading-relaxed text-[#1C1917] placeholder:text-[#8C7A60] focus:outline-none min-h-[260px]"
+                    className="flex-1 w-full bg-transparent resize-none overflow-y-auto font-mono text-xs sm:text-sm leading-[28px] text-[#1C1917] caret-[#7C3AED] placeholder:text-[#8C7A60] focus:outline-none min-h-[260px]"
                   />
                 </div>
               ) : (

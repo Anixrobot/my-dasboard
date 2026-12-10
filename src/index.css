@@ -96,22 +96,25 @@
 
 /* Warm Parchment Paper for Book & Quill GUI */
 .quill-parchment {
-  background: linear-gradient(135deg, #f5ebd6 0%, #efe2c6 100%);
+  background-color: #f5ebd6;
   color: #1c1917;
   background-image:
-    radial-gradient(circle at 20% 20%, rgba(255, 252, 244, 0.45) 0%, transparent 60%),
+    radial-gradient(circle at 20% 20%, rgba(255, 252, 244, 0.5) 0%, transparent 60%),
     linear-gradient(135deg, #f5ebd6 0%, #efe2c6 100%);
 }
 
 .quill-parchment-lines {
+  background-color: #f5ebd6;
   background-image:
     repeating-linear-gradient(
       transparent,
       transparent 27px,
-      rgba(139, 98, 57, 0.13) 27px,
-      rgba(139, 98, 57, 0.13) 28px
-    );
-  background-position: 0 10px;
+      rgba(139, 98, 57, 0.14) 27px,
+      rgba(139, 98, 57, 0.14) 28px
+    ),
+    radial-gradient(circle at 20% 20%, rgba(255, 252, 244, 0.5) 0%, transparent 60%),
+    linear-gradient(135deg, #f5ebd6 0%, #efe2c6 100%);
+  background-position: 0 10px, 0 0, 0 0;
 }
 
 .quill-leather-frame {
