@@ -60,6 +60,16 @@ export async function q_upsertCourseSchedule(
       .single();
 
     if (error) throw error;
+
+    // Remove pending uncompleted auto tasks so deactivating or editing day/time syncs cleanly
+    const { error: cleanupErr } = await supabase
+      .from('study_daily_tasks')
+      .delete()
+      .eq('user_id', userId)
+      .eq('schedule_id', input.id)
+      .eq('is_completed', false);
+
+    if (cleanupErr) throw cleanupErr;
     return data as StudyCourseSchedule;
   }
 
@@ -74,12 +84,37 @@ export async function q_upsertCourseSchedule(
 }
 
 /**
- * q_deleteCourseSchedule — Remove a recurring schedule template
+ * Removes orphaned auto-generated tasks whose parent course schedule no longer exists.
+ */
+async function pruneOrphanedAutoTasks(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from('study_daily_tasks')
+    .delete()
+    .eq('user_id', userId)
+    .eq('source', 'auto')
+    .is('schedule_id', null);
+
+  if (error) throw error;
+}
+
+/**
+ * q_deleteCourseSchedule — Remove a recurring schedule template AND all auto-generated
+ * tasks spawned by that schedule so no stale items remain on Calendar / Weekly Target.
  */
 export async function q_deleteCourseSchedule(
   userId: string,
   scheduleId: string
 ): Promise<void> {
+  const { error: taskDeleteErr } = await supabase
+    .from('study_daily_tasks')
+    .delete()
+    .eq('user_id', userId)
+    .eq('schedule_id', scheduleId);
+
+  if (taskDeleteErr) throw taskDeleteErr;
+
+  await pruneOrphanedAutoTasks(userId);
+
   const { error } = await supabase
     .from('study_course_schedules')
     .delete()
@@ -98,6 +133,8 @@ export async function q_syncAndFetchDailyTasks(
   userId: string,
   dateStr: string
 ): Promise<StudyDailyTask[]> {
+  await pruneOrphanedAutoTasks(userId);
+
   const targetDate = parseLocalDateISO(dateStr);
   const dayOfWeek = targetDate.getDay(); // 0 = Minggu .. 6 = Sabtu
 
@@ -181,6 +218,8 @@ export async function syncWeekAutoTasks(
   userId: string,
   weekStartStr: string
 ): Promise<void> {
+  await pruneOrphanedAutoTasks(userId);
+
   const weekEndStr = getWeekEndISO(weekStartStr);
   const [schedulesRes, existingRes] = await Promise.all([
     supabase
@@ -330,7 +369,7 @@ export async function q_getMonthCalendarDots(
   const [tasksRes, schedulesRes] = await Promise.all([
     supabase
       .from('study_daily_tasks')
-      .select('task_date, source, is_completed')
+      .select('task_date, source, schedule_id, is_completed')
       .eq('user_id', userId)
       .gte('task_date', startStr)
       .lte('task_date', endStr),
@@ -365,6 +404,7 @@ export async function q_getMonthCalendarDots(
   }
 
   for (const row of tasksRes.data ?? []) {
+    if (row.source === 'auto' && !row.schedule_id) continue;
     const key = row.task_date;
     if (!map[key]) {
       map[key] = {

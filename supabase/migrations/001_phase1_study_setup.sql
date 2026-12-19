@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.study_daily_tasks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000001'::uuid,
   task_date date NOT NULL,
-  schedule_id uuid REFERENCES public.study_course_schedules(id) ON DELETE SET NULL,
+  schedule_id uuid REFERENCES public.study_course_schedules(id) ON DELETE CASCADE,
   title text NOT NULL,
   course_name text,
   time_slot text,

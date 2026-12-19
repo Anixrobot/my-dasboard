@@ -359,7 +359,10 @@ function PersonalCommandCenter() {
   const handleUpsertSchedule = async (input: UpsertCourseScheduleInput) => {
     try {
       await q_upsertCourseSchedule(userId, input);
-      await refreshPlanner(selectedDate, calendarYear, calendarMonth);
+      await Promise.all([
+        refreshPlanner(selectedDate, calendarYear, calendarMonth),
+        refreshAnalytics(),
+      ]);
       notify('Jadwal matkul mingguan tersimpan & tersinkronisasi!');
     } catch (err: unknown) {
       notify(getErrorMessage(err, 'Gagal menyimpan jadwal.'), 'error');
@@ -370,8 +373,11 @@ function PersonalCommandCenter() {
   const handleDeleteSchedule = async (scheduleId: string) => {
     try {
       await q_deleteCourseSchedule(userId, scheduleId);
-      await refreshPlanner(selectedDate, calendarYear, calendarMonth);
-      notify('Jadwal matkul dihapus.', 'info');
+      await Promise.all([
+        refreshPlanner(selectedDate, calendarYear, calendarMonth),
+        refreshAnalytics(),
+      ]);
+      notify('Jadwal matkul & task kalender terkait berhasil dihapus.', 'info');
     } catch (err: unknown) {
       notify(getErrorMessage(err, 'Gagal menghapus jadwal.'), 'error');
     }

@@ -341,7 +341,7 @@ export default function CalendarPlannerCard({
                       </div>
                     </div>
 
-                    {!isAuto && (
+                    {(!isAuto || !task.schedule_id) && (
                       <button
                         type="button"
                         onClick={() => onDeleteTask(task.id)}
