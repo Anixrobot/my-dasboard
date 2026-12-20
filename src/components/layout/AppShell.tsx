@@ -17,14 +17,22 @@ interface AppShellProps {
   books: GrimoireBook[];
   webModules: StudyWebModule[];
   todayTasks: StudyDailyTask[];
+  mainBooks?: GrimoireBook[];
+  mainTodayTasks?: StudyDailyTask[];
+  mainIncompleteTodayTasks?: StudyDailyTask[];
+  mainUpcomingDeadlines?: StudyWeeklyGoal[];
   vaultItems?: EconomyVaultItem[];
   economyCategories?: EconomyCategory[];
   onOpenBook: (book: GrimoireBook) => void;
+  onOpenMainBook?: (book: GrimoireBook) => void;
   onOpenActiveGrimoire: () => void;
+  onOpenActiveMainGrimoire?: () => void;
   onOpenLiveChart: () => void;
   onOpenWebModule: (mod: StudyWebModule) => void;
   onQuickAddAction: (action: QuickAddAction) => void;
   onToggleTask: (task: StudyDailyTask) => void;
+  onToggleMainTask?: (task: StudyDailyTask) => void;
+  onJumpToMainSection?: () => void;
   onJumpToStudySection?: () => void;
   onJumpToEconomySection?: (section: 'chart' | 'vault' | 'cashout') => void;
 }
@@ -40,14 +48,22 @@ export default function AppShell({
   books,
   webModules,
   todayTasks,
+  mainBooks = [],
+  mainTodayTasks = [],
+  mainIncompleteTodayTasks = [],
+  mainUpcomingDeadlines = [],
   vaultItems = [],
   economyCategories = [],
   onOpenBook,
+  onOpenMainBook,
   onOpenActiveGrimoire,
+  onOpenActiveMainGrimoire,
   onOpenLiveChart,
   onOpenWebModule,
   onQuickAddAction,
   onToggleTask,
+  onToggleMainTask,
+  onJumpToMainSection,
   onJumpToStudySection,
   onJumpToEconomySection,
 }: AppShellProps) {
@@ -68,7 +84,12 @@ export default function AppShell({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const isMainRoute = location.pathname === '/main' || location.pathname === '/';
+
   const ambientGlow = (() => {
+    if (isMainRoute) {
+      return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(124,58,237,0.10),_transparent_50%),radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.08),_transparent_45%),radial-gradient(ellipse_at_bottom_center,_rgba(245,158,11,0.06),_transparent_50%)]';
+    }
     if (location.pathname === '/economy') {
       return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.09),_transparent_50%),radial-gradient(ellipse_at_top_left,_rgba(190,242,100,0.06),_transparent_45%),radial-gradient(ellipse_at_bottom_center,_rgba(124,58,237,0.07),_transparent_50%)]';
     }
@@ -77,6 +98,8 @@ export default function AppShell({
     }
     return 'bg-[radial-gradient(ellipse_at_top_right,_rgba(124,58,237,0.09),_transparent_50%),radial-gradient(ellipse_at_top_left,_rgba(16,185,129,0.07),_transparent_45%),radial-gradient(ellipse_at_bottom_center,_rgba(6,182,212,0.06),_transparent_50%)]';
   })();
+
+  const mainDoneCount = mainTodayTasks.filter((t) => t.is_completed).length;
 
   return (
     <div className="min-h-screen w-full bg-[#07090E] text-[#F1F5F9] flex">
@@ -87,8 +110,12 @@ export default function AppShell({
         onCloseMobile={() => setMobileOpen(false)}
         userDisplayName={userDisplayName}
         userSubtitle={userSubtitle}
-        hasActiveGrimoire={books.length > 0}
-        onOpenActiveGrimoire={onOpenActiveGrimoire}
+        hasActiveGrimoire={isMainRoute ? mainBooks.length > 0 : books.length > 0}
+        onOpenActiveGrimoire={
+          isMainRoute
+            ? onOpenActiveMainGrimoire || onOpenActiveGrimoire
+            : onOpenActiveGrimoire
+        }
         onOpenLiveChart={onOpenLiveChart}
       />
 
@@ -96,11 +123,15 @@ export default function AppShell({
         <TopBar
           streakDays={streakDays}
           liveBglRateIdr={liveBglRateIdr}
-          incompleteTodayTasks={incompleteTodayTasks}
-          upcomingDeadlines={upcomingDeadlines}
+          mainTodayTasksCount={{ done: mainDoneCount, total: mainTodayTasks.length }}
+          incompleteTodayTasks={
+            isMainRoute ? mainIncompleteTodayTasks : incompleteTodayTasks
+          }
+          upcomingDeadlines={isMainRoute ? mainUpcomingDeadlines : upcomingDeadlines}
           onOpenMobileSidebar={() => setMobileOpen(true)}
           onOpenCommandPalette={() => setPaletteOpen(true)}
           onQuickAddAction={onQuickAddAction}
+          onJumpToMainSection={onJumpToMainSection}
           onJumpToStudySection={onJumpToStudySection}
           onJumpToEconomyChart={onOpenLiveChart}
         />
@@ -114,12 +145,16 @@ export default function AppShell({
         books={books}
         webModules={webModules}
         todayTasks={todayTasks}
+        mainBooks={mainBooks}
+        mainTodayTasks={mainTodayTasks}
         vaultItems={vaultItems}
         economyCategories={economyCategories}
         onOpenBook={onOpenBook}
+        onOpenMainBook={onOpenMainBook}
         onOpenWebModule={onOpenWebModule}
         onQuickAddAction={onQuickAddAction}
         onToggleTask={onToggleTask}
+        onToggleMainTask={onToggleMainTask}
         onJumpToEconomySection={onJumpToEconomySection}
       />
     </div>

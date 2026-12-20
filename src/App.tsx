@@ -16,6 +16,9 @@ import BookQuillModal from './components/study/BookQuillModal';
 import DocumentViewerModal from './components/study/DocumentViewerModal';
 import CreateWebModuleModal from './components/study/CreateWebModuleModal';
 import FullscreenWebReader from './components/study/FullscreenWebReader';
+import MainWorkspacePage, {
+  type PendingMainCommand,
+} from './pages/MainWorkspacePage';
 import StudyWorkspacePage from './pages/StudyWorkspacePage';
 import EconomyWorkspacePage, {
   type PendingEconomyCommand,
@@ -28,6 +31,7 @@ import type { EconomyCategory, EconomyVaultItem } from './types/economy';
 
 import { PERSONAL_OWNER_ID } from './lib/supabase';
 import {
+  mainPlannerService,
   q_getCourseSchedules,
   q_upsertCourseSchedule,
   q_deleteCourseSchedule,
@@ -49,6 +53,7 @@ import {
   q_getTargetTrend,
 } from './services/analyticsService';
 import {
+  mainGrimoireService,
   q_listGrimoireBooks,
   q_createGrimoireBook,
   q_deleteGrimoireBook,
@@ -161,6 +166,15 @@ function PersonalCommandCenter() {
   const [pendingEconomyAction, setPendingEconomyAction] =
     useState<PendingEconomyCommand | null>(null);
 
+  // Main Workspace Shell Summary States
+  const [mainBooksSummary, setMainBooksSummary] = useState<GrimoireBook[]>([]);
+  const [mainTodayTasksSummary, setMainTodayTasksSummary] = useState<StudyDailyTask[]>([]);
+  const [mainWeeklyDeadlinesSummary, setMainWeeklyDeadlinesSummary] = useState<
+    StudyWeeklyGoal[]
+  >([]);
+  const [pendingMainAction, setPendingMainAction] =
+    useState<PendingMainCommand | null>(null);
+
   // Section refs for smooth scroll / focus
   const taskInputRef = useRef<HTMLInputElement>(null);
   const plannerRef = useRef<HTMLDivElement>(null);
@@ -271,6 +285,20 @@ function PersonalCommandCenter() {
         .catch(() => {}),
       q_eco_listCategories(userId)
         .then(setEconomyCategoriesSummary)
+        .catch(() => {}),
+      mainPlannerService
+        .q_syncAndFetchDailyTasks(userId, todayStr)
+        .then(setMainTodayTasksSummary)
+        .catch(() => {}),
+      mainPlannerService
+        .q_getWeeklyProgress(userId, currentWeekStartStr)
+        .then((w) =>
+          setMainWeeklyDeadlinesSummary(w.goals.filter((g) => !g.is_completed))
+        )
+        .catch(() => {}),
+      mainGrimoireService
+        .q_listGrimoireBooks(userId)
+        .then(setMainBooksSummary)
         .catch(() => {}),
     ]);
   }, [userId]);
@@ -499,8 +527,20 @@ function PersonalCommandCenter() {
     }
   };
 
+  const handleOpenActiveMainGrimoire = () => {
+    setPendingMainAction({ type: 'main_open_active_book', nonce: Date.now() });
+    navigate('/main');
+  };
+
   const handleQuickAddAction = (action: QuickAddAction) => {
-    if (action === 'daily_task') {
+    if (
+      action === 'main_task' ||
+      action === 'main_schedule' ||
+      action === 'main_book'
+    ) {
+      setPendingMainAction({ type: action, nonce: Date.now() });
+      navigate('/main');
+    } else if (action === 'daily_task') {
       navigate('/study');
       window.setTimeout(() => {
         plannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -549,6 +589,23 @@ function PersonalCommandCenter() {
     setPendingEconomyAction(null);
   }, []);
 
+  const handleConsumePendingMainAction = useCallback(() => {
+    setPendingMainAction(null);
+  }, []);
+
+  const handleMainSummarySync = useCallback(
+    (summary: {
+      books: GrimoireBook[];
+      todayTasks: StudyDailyTask[];
+      weeklyDeadlines: StudyWeeklyGoal[];
+    }) => {
+      setMainBooksSummary(summary.books);
+      setMainTodayTasksSummary(summary.todayTasks);
+      setMainWeeklyDeadlinesSummary(summary.weeklyDeadlines);
+    },
+    []
+  );
+
   const handleEconomySummarySync = useCallback(
     (summary: {
       liveBglRateIdr: number;
@@ -585,6 +642,9 @@ function PersonalCommandCenter() {
 
   const incompleteTodayTasks = todayTasks.filter((t) => !t.is_completed);
   const upcomingDeadlines = weeklyProgress.goals.filter((g) => !g.is_completed);
+  const mainIncompleteTodayTasks = mainTodayTasksSummary.filter(
+    (t) => !t.is_completed
+  );
 
   return (
     <AppShell
@@ -597,10 +657,19 @@ function PersonalCommandCenter() {
       books={books}
       webModules={webModules}
       todayTasks={todayTasks}
+      mainBooks={mainBooksSummary}
+      mainTodayTasks={mainTodayTasksSummary}
+      mainIncompleteTodayTasks={mainIncompleteTodayTasks}
+      mainUpcomingDeadlines={mainWeeklyDeadlinesSummary}
       vaultItems={vaultItemsSummary}
       economyCategories={economyCategoriesSummary}
       onOpenBook={(book) => setActiveBook(book)}
+      onOpenMainBook={(book) => {
+        setPendingMainAction({ type: 'main_open_book', book, nonce: Date.now() });
+        navigate('/main');
+      }}
       onOpenActiveGrimoire={handleOpenActiveGrimoire}
+      onOpenActiveMainGrimoire={handleOpenActiveMainGrimoire}
       onOpenLiveChart={handleOpenLiveChart}
       onOpenWebModule={(mod) => {
         const group = groupWebModulesByCollection(webModules).find(
@@ -613,6 +682,14 @@ function PersonalCommandCenter() {
       }}
       onQuickAddAction={handleQuickAddAction}
       onToggleTask={(t) => void handleToggleTask(t)}
+      onToggleMainTask={(t) => {
+        setPendingMainAction({ type: 'main_toggle_task', task: t, nonce: Date.now() });
+        navigate('/main');
+      }}
+      onJumpToMainSection={() => {
+        setPendingMainAction({ type: 'main_jump_planner', nonce: Date.now() });
+        navigate('/main');
+      }}
       onJumpToStudySection={() => {
         navigate('/study');
         window.setTimeout(() => {
@@ -622,6 +699,19 @@ function PersonalCommandCenter() {
       onJumpToEconomySection={handleJumpToEconomySection}
     >
       <Routes>
+        <Route path="/" element={<Navigate to="/main" replace />} />
+        <Route
+          path="/main"
+          element={
+            <MainWorkspacePage
+              userId={userId}
+              onNotify={notify}
+              pendingAction={pendingMainAction}
+              onConsumePendingAction={handleConsumePendingMainAction}
+              onSummarySync={handleMainSummarySync}
+            />
+          }
+        />
         <Route
           path="/study"
           element={
@@ -691,7 +781,7 @@ function PersonalCommandCenter() {
           }
         />
         <Route path="/coding" element={<WorkspaceOnProgress workspace="coding" />} />
-        <Route path="*" element={<Navigate to="/study" replace />} />
+        <Route path="*" element={<Navigate to="/main" replace />} />
       </Routes>
 
       {/* Study Modals & Overlays */}

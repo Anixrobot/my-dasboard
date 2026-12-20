@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  LayoutDashboard,
   BookOpen,
   Briefcase,
   Code2,
@@ -64,7 +65,7 @@ export default function Sidebar({
           <div className={cn('flex items-center justify-between', isCompact && 'justify-center')}>
             <button
               type="button"
-              onClick={() => handleNavigate('/study')}
+              onClick={() => handleNavigate('/main')}
               className={cn('flex items-center gap-3 text-left group', isCompact && 'justify-center')}
             >
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-[#041410] font-extrabold text-sm tracking-tight shadow-glow-emerald shrink-0">
@@ -122,6 +123,34 @@ export default function Sidebar({
               </div>
             )}
             <nav className="space-y-1">
+              {/* Main Workspace */}
+              <button
+                type="button"
+                onClick={() => handleNavigate('/main')}
+                title={isCompact ? 'Main Workspace' : undefined}
+                className={cn(
+                  'w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold transition-all',
+                  isCompact && 'justify-center px-0',
+                  location.pathname === '/main' || location.pathname === '/'
+                    ? 'bg-gradient-to-r from-violet-500/20 via-emerald-500/10 to-transparent text-white border border-violet-500/40 shadow-[0_0_16px_rgba(124,58,237,0.16)]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-[#141926] border border-transparent'
+                )}
+              >
+                <LayoutDashboard
+                  className={cn(
+                    'w-4 h-4 shrink-0',
+                    location.pathname === '/main' || location.pathname === '/'
+                      ? 'text-violet-400'
+                      : 'text-slate-400'
+                  )}
+                />
+                {!isCompact && <span className="flex-1 text-left truncate">Main Workspace</span>}
+                {!isCompact &&
+                  (location.pathname === '/main' || location.pathname === '/') && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-400 shadow-[0_0_8px_#A78BFA]" />
+                  )}
+              </button>
+
               {/* Study Workspace */}
               <button
                 type="button"

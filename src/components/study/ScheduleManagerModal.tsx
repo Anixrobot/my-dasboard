@@ -13,6 +13,11 @@ interface ScheduleManagerModalProps {
   schedules: StudyCourseSchedule[];
   onUpsertSchedule: (input: UpsertCourseScheduleInput) => Promise<void>;
   onDeleteSchedule: (scheduleId: string) => Promise<void>;
+  modalTitle?: string;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  codeLabel?: string;
+  codePlaceholder?: string;
 }
 
 const ACCENT_OPTIONS: { value: AccentTheme; label: string; dot: string }[] = [
@@ -29,6 +34,11 @@ export default function ScheduleManagerModal({
   schedules,
   onUpsertSchedule,
   onDeleteSchedule,
+  modalTitle = 'Atur Jadwal Matkul Mingguan',
+  nameLabel = 'Nama Mata Kuliah *',
+  namePlaceholder = 'Contoh: Algoritma & Struktur Data',
+  codeLabel = 'Kode Matkul',
+  codePlaceholder = 'IF204',
 }: ScheduleManagerModalProps) {
   const [courseName, setCourseName] = useState('');
   const [courseCode, setCourseCode] = useState('');
@@ -81,7 +91,7 @@ export default function ScheduleManagerModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-white">
-                Atur Jadwal Matkul Mingguan
+                {modalTitle}
               </h3>
               <p className="text-xs text-slate-400">
                 Jadwal aktif otomatis ter-generate ke Target Harian saat tanggal dipilih.
@@ -105,26 +115,26 @@ export default function ScheduleManagerModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                Nama Mata Kuliah *
+                {nameLabel}
               </label>
               <input
                 type="text"
                 required
                 value={courseName}
                 onChange={(e) => setCourseName(e.target.value)}
-                placeholder="Contoh: Algoritma & Struktur Data"
+                placeholder={namePlaceholder}
                 className="w-full px-3 py-2 rounded-xl bg-[#0F131C] border border-[#262D3E] text-xs text-white focus:outline-none focus:border-violet-500"
               />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                Kode Matkul
+                {codeLabel}
               </label>
               <input
                 type="text"
                 value={courseCode}
                 onChange={(e) => setCourseCode(e.target.value)}
-                placeholder="IF204"
+                placeholder={codePlaceholder}
                 className="w-full px-3 py-2 rounded-xl bg-[#0F131C] border border-[#262D3E] text-xs font-mono text-white focus:outline-none focus:border-violet-500"
               />
             </div>

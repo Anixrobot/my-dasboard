@@ -20,12 +20,15 @@ import type { QuickAddAction } from './TopBar';
 interface PaletteItem {
   id: string;
   group:
+    | 'Aksi Cepat Main'
     | 'Aksi Cepat Study'
     | 'Aksi Cepat Economy'
+    | 'Grimoire Main'
     | 'Buku Grimoire'
     | 'Web Modul'
     | 'Vault Aset'
     | 'Kategori Ekonomi'
+    | 'Target Main Hari Ini'
     | 'Tugas Hari Ini'
     | 'Navigasi';
   title: string;
@@ -40,12 +43,16 @@ interface CommandPaletteProps {
   books: GrimoireBook[];
   webModules: StudyWebModule[];
   todayTasks: StudyDailyTask[];
+  mainBooks?: GrimoireBook[];
+  mainTodayTasks?: StudyDailyTask[];
   vaultItems?: EconomyVaultItem[];
   economyCategories?: EconomyCategory[];
   onOpenBook: (book: GrimoireBook) => void;
+  onOpenMainBook?: (book: GrimoireBook) => void;
   onOpenWebModule: (mod: StudyWebModule) => void;
   onQuickAddAction: (action: QuickAddAction) => void;
   onToggleTask: (task: StudyDailyTask) => void;
+  onToggleMainTask?: (task: StudyDailyTask) => void;
   onJumpToEconomySection?: (section: 'chart' | 'vault' | 'cashout') => void;
 }
 
@@ -55,12 +62,16 @@ export default function CommandPalette({
   books,
   webModules,
   todayTasks,
+  mainBooks = [],
+  mainTodayTasks = [],
   vaultItems = [],
   economyCategories = [],
   onOpenBook,
+  onOpenMainBook,
   onOpenWebModule,
   onQuickAddAction,
   onToggleTask,
+  onToggleMainTask,
   onJumpToEconomySection,
 }: CommandPaletteProps) {
   const navigate = useNavigate();
@@ -78,6 +89,31 @@ export default function CommandPalette({
 
   const allItems = useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = [
+      // Main Workspace Quick Actions
+      {
+        id: 'main-act-task',
+        group: 'Aksi Cepat Main',
+        title: 'Tambah Target Harian (Main Workspace)',
+        subtitle: 'Buat target/agenda harian pada tanggal terpilih di Main',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('main_task'),
+      },
+      {
+        id: 'main-act-sched',
+        group: 'Aksi Cepat Main',
+        title: 'Atur Jadwal Rutin Mingguan (Main Workspace)',
+        subtitle: 'Kelola rutinitas mingguan otomatis ke kalender Main',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('main_schedule'),
+      },
+      {
+        id: 'main-act-book',
+        group: 'Aksi Cepat Main',
+        title: 'Buat Buku Grimoire Baru (Main Workspace)',
+        subtitle: 'Tambahkan grimoire catatan & lampiran baru di Main Workspace',
+        icon: 'action',
+        onSelect: () => onQuickAddAction('main_book'),
+      },
       // Economy Quick Actions
       {
         id: 'eco-act-income',
@@ -131,8 +167,8 @@ export default function CommandPalette({
       {
         id: 'act-task',
         group: 'Aksi Cepat Study',
-        title: 'Tambah Target Harian',
-        subtitle: 'Buat tugas manual baru pada tanggal terpilih',
+        title: 'Tambah Target Harian (Study)',
+        subtitle: 'Buat tugas manual baru pada tanggal terpilih di Study',
         icon: 'action',
         onSelect: () => onQuickAddAction('daily_task'),
       },
@@ -147,8 +183,8 @@ export default function CommandPalette({
       {
         id: 'act-book',
         group: 'Aksi Cepat Study',
-        title: 'Buat Buku Grimoire Baru',
-        subtitle: 'Tambahkan grimoire sampul kulit baru ke rak oak',
+        title: 'Buat Buku Grimoire Baru (Study)',
+        subtitle: 'Tambahkan grimoire sampul kulit baru ke rak oak Study',
         icon: 'action',
         onSelect: () => onQuickAddAction('book'),
       },
@@ -161,6 +197,14 @@ export default function CommandPalette({
         onSelect: () => onQuickAddAction('web_module'),
       },
       // Navigation
+      {
+        id: 'nav-main',
+        group: 'Navigasi',
+        title: 'Main Workspace (/main)',
+        subtitle: 'Kalender, Target Harian/Mingguan, Trend & Grimoire',
+        icon: 'nav',
+        onSelect: () => navigate('/main'),
+      },
       {
         id: 'nav-study',
         group: 'Navigasi',
@@ -197,6 +241,38 @@ export default function CommandPalette({
         onSelect: () => navigate('/coding'),
       },
     ];
+
+    for (const book of mainBooks) {
+      items.push({
+        id: `main-book-${book.id}`,
+        group: 'Grimoire Main',
+        title: `${book.volume_label} — ${book.title}`,
+        subtitle:
+          book.topic_subtitle ||
+          `${book.page_count || 0} Halaman • Main Workspace Grimoire`,
+        icon: 'book',
+        onSelect: () => {
+          navigate('/main');
+          onOpenMainBook?.(book);
+        },
+      });
+    }
+
+    for (const task of mainTodayTasks) {
+      items.push({
+        id: `main-task-${task.id}`,
+        group: 'Target Main Hari Ini',
+        title: task.title,
+        subtitle: `${
+          task.is_completed ? 'Selesai' : 'Belum selesai'
+        } • MAIN ${task.source.toUpperCase()}`,
+        icon: 'task',
+        onSelect: () => {
+          navigate('/main');
+          onToggleMainTask?.(task);
+        },
+      });
+    }
 
     for (const item of vaultItems) {
       items.push({
@@ -276,13 +352,17 @@ export default function CommandPalette({
     books,
     webModules,
     todayTasks,
+    mainBooks,
+    mainTodayTasks,
     vaultItems,
     economyCategories,
     navigate,
     onOpenBook,
+    onOpenMainBook,
     onOpenWebModule,
     onQuickAddAction,
     onToggleTask,
+    onToggleMainTask,
     onJumpToEconomySection,
   ]);
 

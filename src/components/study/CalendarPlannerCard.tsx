@@ -32,6 +32,10 @@ interface CalendarPlannerCardProps {
   onDeleteTask: (taskId: string) => void;
   onOpenScheduleManager: () => void;
   taskInputRef?: React.RefObject<HTMLInputElement | null>;
+  titleLabel?: string;
+  scheduleButtonLabel?: string;
+  autoBadgeLabel?: string;
+  manualBadgeLabel?: string;
 }
 
 export default function CalendarPlannerCard({
@@ -48,6 +52,10 @@ export default function CalendarPlannerCard({
   onDeleteTask,
   onOpenScheduleManager,
   taskInputRef,
+  titleLabel = 'Kalender Studi',
+  scheduleButtonLabel = 'Atur Jadwal Matkul',
+  autoBadgeLabel = 'AUTO • JADWAL MATKUL',
+  manualBadgeLabel = 'MANUAL • PR/TUGAS',
 }: CalendarPlannerCardProps) {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -106,7 +114,7 @@ export default function CalendarPlannerCard({
             <div className="flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-violet-400" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Kalender Studi
+                {titleLabel}
               </span>
             </div>
 
@@ -116,7 +124,7 @@ export default function CalendarPlannerCard({
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#141926] hover:bg-[#1B2233] border border-[#262D3E] text-[11px] font-semibold text-violet-300 transition-colors"
             >
               <Settings2 className="w-3.5 h-3.5" />
-              <span>Atur Jadwal Matkul</span>
+              <span>{scheduleButtonLabel}</span>
             </button>
           </div>
 
@@ -331,7 +339,7 @@ export default function CalendarPlannerCard({
                               : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                           )}
                         >
-                          {isAuto ? 'AUTO • JADWAL MATKUL' : 'MANUAL • PR/TUGAS'}
+                          {isAuto ? autoBadgeLabel : manualBadgeLabel}
                         </span>
                         {task.time_slot && (
                           <span className="text-[10px] font-mono text-slate-400">

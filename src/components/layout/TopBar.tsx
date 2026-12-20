@@ -23,6 +23,9 @@ import { formatIDR } from '../../utils/economyMath';
 import type { StudyDailyTask, StudyWeeklyGoal } from '../../types/study';
 
 export type QuickAddAction =
+  | 'main_task'
+  | 'main_schedule'
+  | 'main_book'
   | 'daily_task'
   | 'schedule'
   | 'book'
@@ -37,11 +40,13 @@ export type QuickAddAction =
 interface TopBarProps {
   streakDays: number;
   liveBglRateIdr?: number;
+  mainTodayTasksCount?: { done: number; total: number };
   incompleteTodayTasks: StudyDailyTask[];
   upcomingDeadlines: StudyWeeklyGoal[];
   onOpenMobileSidebar: () => void;
   onOpenCommandPalette: () => void;
   onQuickAddAction: (action: QuickAddAction) => void;
+  onJumpToMainSection?: () => void;
   onJumpToStudySection?: () => void;
   onJumpToEconomyChart?: () => void;
 }
@@ -49,11 +54,13 @@ interface TopBarProps {
 export default function TopBar({
   streakDays,
   liveBglRateIdr = 0,
+  mainTodayTasksCount,
   incompleteTodayTasks,
   upcomingDeadlines,
   onOpenMobileSidebar,
   onOpenCommandPalette,
   onQuickAddAction,
+  onJumpToMainSection,
   onJumpToStudySection,
   onJumpToEconomyChart,
 }: TopBarProps) {
@@ -76,9 +83,17 @@ export default function TopBar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const isMain = location.pathname === '/main' || location.pathname === '/';
   const isEconomy = location.pathname === '/economy';
 
   const routeMeta = (() => {
+    if (isMain) {
+      return {
+        breadcrumb: 'Main Workspace',
+        title: 'Main Command Center',
+        accentClass: 'text-violet-400',
+      };
+    }
     if (isEconomy) {
       return {
         breadcrumb: 'Economy Workspace',
@@ -158,7 +173,7 @@ export default function TopBar({
           <Search className="w-4 h-4" />
         </button>
 
-        {/* Live Market Rate Pill on /economy, Live Streak Pill on /study */}
+        {/* Live Market Rate Pill on /economy, Main Target Pill on /main, Live Streak Pill on /study */}
         {isEconomy ? (
           <button
             type="button"
@@ -170,6 +185,19 @@ export default function TopBar({
             <span className="font-mono font-bold">
               1 BGL = {liveBglRateIdr > 0 ? formatIDR(liveBglRateIdr) : 'Belum di-log'}
             </span>
+          </button>
+        ) : isMain ? (
+          <button
+            type="button"
+            onClick={onJumpToMainSection}
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/35 text-violet-200 text-xs font-semibold tabular-nums transition-colors"
+            title="Target harian selesai vs total di Main Workspace"
+          >
+            <CheckSquare className="w-3.5 h-3.5 text-violet-400" />
+            <span className="font-mono font-bold">
+              {mainTodayTasksCount?.done ?? 0}/{mainTodayTasksCount?.total ?? 0}
+            </span>
+            <span>Target Hari Ini</span>
           </button>
         ) : (
           <div
@@ -223,7 +251,7 @@ export default function TopBar({
                           type="button"
                           onClick={() => {
                             setBellOpen(false);
-                            onJumpToStudySection?.();
+                            (isMain ? onJumpToMainSection : onJumpToStudySection)?.();
                           }}
                           className="w-full text-left p-2 rounded-xl bg-[#0B0E16] border border-[#1E2536] hover:border-amber-500/40 transition-colors"
                         >
@@ -252,7 +280,7 @@ export default function TopBar({
                           type="button"
                           onClick={() => {
                             setBellOpen(false);
-                            onJumpToStudySection?.();
+                            (isMain ? onJumpToMainSection : onJumpToStudySection)?.();
                           }}
                           className="w-full text-left p-2 rounded-xl bg-[#0B0E16] border border-[#1E2536] hover:border-cyan-500/40 transition-colors"
                         >
@@ -262,7 +290,11 @@ export default function TopBar({
                           <div className="text-[10px] text-slate-400 mt-0.5 flex items-center justify-between">
                             <span>
                               {t.source === 'auto'
-                                ? 'AUTO • JADWAL MATKUL'
+                                ? isMain
+                                  ? 'AUTO • RUTINITAS'
+                                  : 'AUTO • JADWAL MATKUL'
+                                : isMain
+                                ? 'MANUAL • TARGET HARIAN'
                                 : 'MANUAL • PR/TUGAS'}
                             </span>
                             {t.time_slot && (
@@ -301,6 +333,8 @@ export default function TopBar({
               <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 {isEconomy
                   ? 'Aksi Cepat Economy Workspace'
+                  : isMain
+                  ? 'Aksi Cepat Main Workspace'
                   : 'Aksi Cepat Study Workspace'}
               </div>
 
@@ -371,6 +405,42 @@ export default function TopBar({
                   >
                     <Target className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>+ Tambah Target Ekonomi</span>
+                  </button>
+                </div>
+              ) : isMain ? (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('main_task');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-emerald-300 transition-colors text-left"
+                  >
+                    <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Tambah Target Harian</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('main_schedule');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-violet-300 transition-colors text-left"
+                  >
+                    <CalendarPlus className="w-4 h-4 text-violet-400 shrink-0" />
+                    <span>Atur Jadwal Rutin</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      onQuickAddAction('main_book');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-[#141926] hover:text-amber-300 transition-colors text-left"
+                  >
+                    <BookPlus className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Buat Buku Grimoire</span>
                   </button>
                 </div>
               ) : (

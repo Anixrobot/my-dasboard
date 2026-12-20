@@ -1,4 +1,4 @@
-export type WorkspaceId = 'study' | 'economy' | 'coding' | 'ai-agent';
+export type WorkspaceId = 'main' | 'study' | 'economy' | 'coding' | 'ai-agent';
 
 export type AccentTheme = 'emerald' | 'violet' | 'cyan' | 'indigo' | 'gold';
 

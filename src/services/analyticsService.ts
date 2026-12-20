@@ -254,11 +254,13 @@ export async function q_getHoursBySubject(
 }
 
 /**
- * q_getTargetTrend — Daily planned vs completed task series over 7D or 30D
+ * q_getTargetTrendFromTable — Daily planned vs completed task series over 7D or 30D
+ * for any planner daily_tasks table (study_daily_tasks or main_daily_tasks).
  */
-export async function q_getTargetTrend(
+export async function q_getTargetTrendFromTable(
   userId: string,
-  days: 7 | 30
+  days: 7 | 30,
+  dailyTasksTable = 'study_daily_tasks'
 ): Promise<TargetTrendPoint[]> {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
@@ -266,7 +268,7 @@ export async function q_getTargetTrend(
   const endStr = formatLocalDateISO(now);
 
   const { data, error } = await supabase
-    .from('study_daily_tasks')
+    .from(dailyTasksTable)
     .select('task_date, is_completed')
     .eq('user_id', userId)
     .gte('task_date', startStr)
@@ -297,4 +299,14 @@ export async function q_getTargetTrend(
   }
 
   return series;
+}
+
+/**
+ * q_getTargetTrend — Daily planned vs completed task series over 7D or 30D (Study)
+ */
+export async function q_getTargetTrend(
+  userId: string,
+  days: 7 | 30
+): Promise<TargetTrendPoint[]> {
+  return q_getTargetTrendFromTable(userId, days, 'study_daily_tasks');
 }

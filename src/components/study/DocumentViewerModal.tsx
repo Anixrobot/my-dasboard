@@ -7,11 +7,13 @@ import type { GrimoireAttachment } from '../../types/study';
 
 interface DocumentViewerModalProps {
   attachment: GrimoireAttachment | null;
+  getSignedUrl?: (storagePath: string, expiresInSeconds?: number) => Promise<string>;
   onClose: () => void;
 }
 
 export default function DocumentViewerModal({
   attachment,
+  getSignedUrl = q_getAttachmentSignedUrl,
   onClose,
 }: DocumentViewerModalProps) {
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function DocumentViewerModal({
       setDocxHtml(null);
 
       try {
-        const url = await q_getAttachmentSignedUrl(attachment.storage_path, 3600);
+        const url = await getSignedUrl(attachment.storage_path, 3600);
         if (cancelled) return;
         setSignedUrl(url);
 

@@ -20,14 +20,8 @@ import {
 } from 'lucide-react';
 import { cn, formatBytes, getErrorMessage } from '../../lib/utils';
 import {
-  q_listBookPages,
-  q_createBookPage,
-  q_autoSaveBookPage,
-  q_deleteBookPage,
-  q_listBookAttachments,
-  q_uploadBookAttachment,
-  q_deleteBookAttachment,
-  q_touchBookLastOpened,
+  studyGrimoireService,
+  type GrimoireService,
 } from '../../services/grimoireService';
 import type {
   GrimoireAttachment,
@@ -39,6 +33,7 @@ interface BookQuillModalProps {
   isOpen: boolean;
   userId: string;
   book: GrimoireBook | null;
+  service?: GrimoireService;
   onClose: () => void;
   onBookDataChanged: () => void;
   onDeleteBook: (bookId: string) => Promise<void>;
@@ -52,6 +47,7 @@ export default function BookQuillModal({
   isOpen,
   userId,
   book,
+  service = studyGrimoireService,
   onClose,
   onBookDataChanged,
   onDeleteBook,
@@ -97,7 +93,7 @@ export default function BookQuillModal({
     pendingSaveRef.current = null;
     setSaveStatus('saving');
     try {
-      const updated = await q_autoSaveBookPage(userId, pending.pageId, {
+      const updated = await service.q_autoSaveBookPage(userId, pending.pageId, {
         chapter_title: pending.chapter_title,
         content_markdown: pending.content_markdown,
       });
@@ -112,7 +108,7 @@ export default function BookQuillModal({
         'error'
       );
     }
-  }, [userId, onNotify]);
+  }, [userId, onNotify, service]);
 
   // Load pages & attachments when book opens
   useEffect(() => {
@@ -128,17 +124,17 @@ export default function BookQuillModal({
       setSaveStatus('saved');
 
       try {
-        await q_touchBookLastOpened(userId, book.id);
+        await service.q_touchBookLastOpened(userId, book.id);
         const [loadedPages, loadedAttachments] = await Promise.all([
-          q_listBookPages(userId, book.id),
-          q_listBookAttachments(userId, book.id),
+          service.q_listBookPages(userId, book.id),
+          service.q_listBookAttachments(userId, book.id),
         ]);
 
         if (cancelled) return;
 
         let finalPages = loadedPages;
         if (finalPages.length === 0) {
-          const p1 = await q_createBookPage(userId, book.id, 1, 'Bab 1: Catatan Utama');
+          const p1 = await service.q_createBookPage(userId, book.id, 1, 'Bab 1: Catatan Utama');
           finalPages = [p1];
         }
 
@@ -240,7 +236,7 @@ export default function BookQuillModal({
       await flushPendingSave();
       const nextNum =
         pages.length > 0 ? Math.max(...pages.map((p) => p.page_number)) + 1 : 1;
-      const created = await q_createBookPage(
+      const created = await service.q_createBookPage(
         userId,
         book.id,
         nextNum,
@@ -274,7 +270,7 @@ export default function BookQuillModal({
       if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
     }
     try {
-      await q_deleteBookPage(userId, pageId);
+      await service.q_deleteBookPage(userId, pageId);
       const nextPages = pages.filter((p) => p.id !== pageId);
       setPages(nextPages);
       setCurrentIdx((prev) => Math.min(prev === idx ? Math.max(0, idx - 1) : prev > idx ? prev - 1 : prev, nextPages.length - 1));
@@ -293,7 +289,7 @@ export default function BookQuillModal({
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
-        const uploaded = await q_uploadBookAttachment(userId, book.id, file);
+        const uploaded = await service.q_uploadBookAttachment(userId, book.id, file);
         setAttachments((prev) => [uploaded, ...prev]);
         onNotify(`Lampiran "${file.name}" berhasil diunggah ke private storage!`);
       }
@@ -310,7 +306,7 @@ export default function BookQuillModal({
 
   const handleDeleteAttachment = async (att: GrimoireAttachment) => {
     try {
-      await q_deleteBookAttachment(userId, att);
+      await service.q_deleteBookAttachment(userId, att);
       setAttachments((prev) => prev.filter((a) => a.id !== att.id));
       onBookDataChanged();
       onNotify(`Lampiran "${att.file_name}" dihapus.`);
